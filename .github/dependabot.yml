@@ -1,6 +1,4 @@
 # Meldet veraltete Bausteine (mit Sicherheitslücken zuerst) als Pull Request.
-# Android-Gradle-Teile (AGP, Kotlin, Gradle) gibt Flutter vor: die werden mit
-# einer neuen Flutter-Version zusammen angehoben, nicht einzeln.
 version: 2
 updates:
   - package-ecosystem: pub

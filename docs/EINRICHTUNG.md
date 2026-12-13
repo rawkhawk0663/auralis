@@ -14,8 +14,6 @@ Sie gehören **nie** in den Code, sondern als Geheimnis ins GitHub-Projekt:
 4. *Clients → Create client*:
    - **Desktop app** → Client-ID und Client-Secret als Geheimnisse
      `GOOGLE_DESKTOP_CLIENT_ID` und `GOOGLE_DESKTOP_CLIENT_SECRET` hinterlegen.
-   - **Android** → Paketname `app.auralis.auralis`, dazu der SHA-1-Fingerabdruck
-     des Signier-Schlüssels (siehe 3.). Für Android gibt es kein Geheimnis.
 
 ## 2. Update-Unterschrift (Windows)
 
@@ -23,18 +21,7 @@ Der öffentliche Teil steckt schon in der App. Den geheimen Teil als **Secret**
 `AURALIS_UPDATE_KEY` hinterlegen (und zusätzlich im Passwort-Manager aufbewahren).
 Ohne ihn sucht die App zwar Updates, öffnet für die Installation aber nur die Download-Seite.
 
-## 3. Android-Signier-Schlüssel
-
-```bash
-keytool -genkeypair -v -keystore auralis.jks -alias auralis -keyalg RSA -keysize 4096 -validity 10000
-```
-
-- Datei als Base64 → Secret `AURALIS_KEYSTORE` (`base64 -w0 auralis.jks`).
-- Passwort → Secret `AURALIS_KEYSTORE_PASSWORD` (gleich für Datei und Schlüssel).
-- SHA-1 für Google (Schritt 1): `keytool -list -v -keystore auralis.jks -alias auralis`.
-- Die Datei danach nur im Passwort-Manager aufbewahren, nie im Projekt.
-
-## 4. Im GitHub-Projekt einschalten
+## 3. Im GitHub-Projekt einschalten
 
 *Settings → Code security*: **Dependabot alerts**, **Dependabot security updates**,
 **Secret scanning** und **Private vulnerability reporting** einschalten.

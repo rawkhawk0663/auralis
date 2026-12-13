@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +41,7 @@ Future<void> main() async {
 
   final http = await GoogleHttp.create(rootBundle);
   final auth = GoogleAuth.forPlatform(http: http, secrets: OsSecretStore());
-  if (!demoMode && (!Platform.isAndroid || settings.wasSignedIn)) {
+  if (!demoMode) {
     try {
       await auth.restore();
     } catch (e, st) {

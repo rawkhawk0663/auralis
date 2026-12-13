@@ -2,7 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Ablage für Geheimnisse (der dauerhafte Zugang unter Windows).
 /// Verschlüsselt mit Mitteln des Betriebssystems: Windows DPAPI (an das
-/// Windows-Konto gebunden), Android Keystore.
+/// Windows-Konto gebunden).
 abstract class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);

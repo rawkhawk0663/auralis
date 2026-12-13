@@ -14,10 +14,7 @@ const playerPageName = 'player.html';
 /// Wie die Player-Seite Nachrichten an die App schickt.
 enum PlayerBridge {
   /// Windows (WebView2): `window.chrome.webview.postMessage`.
-  windows('window.chrome.webview.postMessage'),
-
-  /// Android (WebView): JavaScript-Kanal `AuralisBridge`.
-  android('AuralisBridge.postMessage');
+  windows('window.chrome.webview.postMessage');
 
   const PlayerBridge(this.call);
   final String call;

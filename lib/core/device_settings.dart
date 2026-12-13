@@ -55,14 +55,6 @@ class DeviceSettings {
     return _save();
   }
 
-  /// War jemand angemeldet? (Android: dann beim Start still erneuern.)
-  bool get wasSignedIn => _data['wasSignedIn'] == true;
-
-  Future<void> setWasSignedIn(bool v) {
-    _data['wasSignedIn'] = v;
-    return _save();
-  }
-
   /// Lautstärke 0..1.
   double get volume => ((_data['volume'] as num?)?.toDouble() ?? 0.7).clamp(0.0, 1.0);
 

@@ -1,5 +1,5 @@
 name: auralis
-description: "Auralis – YouTube-Music-Client für Windows und Android."
+description: "Auralis – YouTube-Music-Client für Windows."
 publish_to: 'none'
 
 version: 0.1.0+1
@@ -25,10 +25,8 @@ dependencies:
   crypto: ^3.0.8
   # Prüft die Unterschrift (Ed25519) von Updates.
   cryptography: ^2.9.0
-  # Zugangsschlüssel verschlüsselt ablegen (Windows: DPAPI, Android: Keystore).
+  # Zugangsschlüssel verschlüsselt ablegen (Windows: DPAPI).
   flutter_secure_storage: ^11.2.0
-  webview_flutter: ^4.14.1
-  webview_flutter_android: ^4.14.1
   webview_flutter_windows: 1.3.2
 
 dev_dependencies:

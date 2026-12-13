@@ -8,7 +8,7 @@ import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
 import '../shell/shell_state.dart';
 
-/// Liste der Bibliothek (Seitenleiste am Computer, eigener Bereich am Handy).
+/// Liste der Bibliothek (Seitenleiste am Computer, eigener Bereich im schmalen Fenster).
 class LibraryList extends StatelessWidget {
   const LibraryList({super.key, required this.library, required this.shell, this.dense = false});
   final LibraryState library;

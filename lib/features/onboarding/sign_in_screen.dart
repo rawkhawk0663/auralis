@@ -24,7 +24,6 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => _error = null);
     try {
       await s.auth.signIn();
-      await s.settings.setWasSignedIn(true);
       await bringWindowToFront();
     } catch (e, st) {
       ErrorLog.record(e, st, where: 'Anmeldung');

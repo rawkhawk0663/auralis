@@ -2,8 +2,8 @@
 
 **[English](README.en.md)**
 
-Auralis ist ein Musik-Player für **YouTube Premium** – für Windows 10/11 und Android.
-Bibliothek links, Inhalt in der Mitte, Player-Leiste unten; auf dem Handy unten
+Auralis ist ein Musik-Player für **YouTube Premium** – für Windows 10/11.
+Bibliothek links, Inhalt in der Mitte, Player-Leiste unten; im schmalen Fenster unten
 Start / Suche / Bibliothek und ein Mini-Player.
 
 > Auralis ist **nur für Mitglieder von YouTube Premium** gedacht. Es umgeht
@@ -16,14 +16,13 @@ Start / Suche / Bibliothek und ein Mini-Player.
 - [x] Premium-Bestätigung, Anmeldung mit Google (nur Leserechte)
 - [x] Bibliothek (Playlists, „Mag ich“), Suche, Warteschlange, Tastenkürzel
 - [x] Updates in der App (unterschrieben)
-- [x] **Wiedergabe** über den offiziellen YouTube-Player. Ohne Werbung nur, wenn man im Player bei YouTube angemeldet ist (Windows: *Einstellungen → Player*; auf Android sperrt Google das). Auf Android läuft der Ton nur, solange Auralis offen ist.
+- [x] **Wiedergabe** über den offiziellen YouTube-Player. Ohne Werbung nur, wenn man im Player bei YouTube angemeldet ist (*Einstellungen → Player*).
 - [ ] Kontextmenüs, Playlists bearbeiten, Medientasten
 
 ## Installieren
 
 Unter [Releases](../../releases/latest):
 - **Windows:** `Auralis-Setup.exe` herunterladen und starten.
-- **Android:** `Auralis-Android.apk` auf dem Handy öffnen.
 
 Echtheit prüfen: `gh attestation verify <datei> --repo rawkhawk0663/auralis`.
 

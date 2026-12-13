@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -13,7 +12,7 @@ import '../../core/playback/player_surface.dart';
 /// Das Player-Fenster gibt es genau einmal (es soll beim Blättern nicht neu
 /// laden). Es liegt über der ganzen App und wird an die Stelle geschoben, die
 /// gerade einen [PlayerSlot] zeigt (z. B. „Läuft gerade“ oder der grosse
-/// Player auf dem Handy). Ohne Platz erscheint es als kleines Fenster unten
+/// Player im schmalen Fenster). Ohne Platz erscheint es als kleines Fenster unten
 /// rechts. YouTube verlangt, dass der Player sichtbar und mindestens
 /// 200 × 200 Punkte gross ist, solange ein Titel geladen ist.
 class PlayerStage extends StatefulWidget {
@@ -63,7 +62,6 @@ class _PlayerStageState extends State<PlayerStage> {
   final _viewKey = GlobalKey();
   PlayerSurface? _surface;
   AppServices? _services;
-  AppLifecycleListener? _life;
   bool _started = false;
 
   @override
@@ -80,10 +78,6 @@ class _PlayerStageState extends State<PlayerStage> {
       if (surface.ready.value) s.player.attachEngine(surface.send);
     });
     unawaited(surface.start());
-    if (Platform.isAndroid) {
-      // Auf Android läuft der eingebettete Player nur im Vordergrund.
-      _life = AppLifecycleListener(onHide: s.player.pauseForBackground);
-    }
   }
 
   @override
@@ -93,7 +87,6 @@ class _PlayerStageState extends State<PlayerStage> {
       _services?.player.detachEngine(surface.send);
       surface.dispose();
     }
-    _life?.dispose();
     _stage.dispose();
     super.dispose();
   }

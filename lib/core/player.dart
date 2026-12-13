@@ -168,14 +168,6 @@ class PlayerController extends ChangeNotifier {
     _advance(wrap: true);
   }
 
-  /// Pause, wenn die App in den Hintergrund geht (Android).
-  void pauseForBackground() {
-    if (!_playing || _send == null) return;
-    _playing = false;
-    _command(PlayerCommand.pause());
-    notifyListeners();
-  }
-
   // -------------------------------------------------------------- Bedienung
 
   void playList(List<Track> tracks, int start, {String? source}) {

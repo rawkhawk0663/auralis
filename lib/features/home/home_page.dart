@@ -14,7 +14,7 @@ class HomePage extends StatelessWidget {
   final LibraryState library;
   final ShellState shell;
 
-  /// Am Handy: Profil-Knopf oben links.
+  /// Im schmalen Fenster: Profil-Knopf oben links.
   final Widget? leading;
 
   static String greeting(DateTime now) {

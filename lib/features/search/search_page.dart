@@ -18,7 +18,7 @@ class SearchPage extends StatefulWidget {
   const SearchPage({super.key, required this.shell, this.showField = false});
   final ShellState shell;
 
-  /// Am Handy steht das Suchfeld auf der Seite (am Computer oben in der Leiste).
+  /// Im schmalen Fenster steht das Suchfeld auf der Seite (im breiten Fenster oben in der Leiste).
   final bool showField;
 
   @override

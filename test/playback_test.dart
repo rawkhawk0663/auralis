@@ -67,7 +67,6 @@ void main() {
       expect(html, contains('Content-Security-Policy'));
       expect(html, contains("default-src 'none'"));
       expect(html, contains('window.chrome.webview.postMessage'));
-      expect(playerPageHtml(PlayerBridge.android), contains('AuralisBridge.postMessage'));
     });
 
     test('nur die eigene Seite als Hauptseite', () {
@@ -150,14 +149,6 @@ void main() {
       p.handle(const PlayerError(150));
       expect(p.playing, isFalse);
       expect(sent.last, 'auralis.stop()');
-    });
-
-    test('Hintergrund pausiert, Abmelden des Players stoppt', () {
-      p.handle(const PlayerReady());
-      p.playList(_tracks, 0);
-      p.pauseForBackground();
-      expect(p.playing, isFalse);
-      expect(sent.last, 'auralis.pause()');
     });
 
     test('neues Laden der Seite setzt an der Stelle fort', () {

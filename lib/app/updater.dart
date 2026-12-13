@@ -20,7 +20,6 @@ class UpdateInfo {
     required this.page,
     this.windowsZip,
     this.windowsSig,
-    this.androidApk,
     this.notes = '',
   });
   final String tag;
@@ -28,7 +27,6 @@ class UpdateInfo {
   final Uri page;
   final Uri? windowsZip;
   final Uri? windowsSig;
-  final Uri? androidApk;
   final String notes;
 }
 
@@ -37,7 +35,7 @@ class UpdateInfo {
 /// Sicherheit: Ein Windows-Update wird nur installiert, wenn seine
 /// Unterschrift (Ed25519, [UpdateSignature]) zum eingebauten öffentlichen
 /// Schlüssel passt. Ohne gültige Unterschrift öffnet Auralis nur die
-/// Download-Seite. Android prüft die Signatur der APK selbst.
+/// Download-Seite.
 class Updater {
   Updater._();
 
@@ -154,7 +152,6 @@ class Updater {
         page: page != null && page.host == 'github.com' ? page : Uri.parse('https://github.com/$repo/releases/latest'),
         windowsZip: asset('Auralis-Windows.zip'),
         windowsSig: asset('Auralis-Windows.zip.sig'),
-        androidApk: asset('Auralis-Android.apk'),
         notes: (j['body'] as String? ?? '').replaceAll('**', '').replaceFirst(RegExp(r'^\s*Neu / New:\s*'), '').trim(),
       );
     } finally {
@@ -421,8 +418,8 @@ class Updater {
     }
   }
 
-  /// Seite mit dem Download im Browser öffnen (Android, oder wenn Auralis sich
-  /// nicht selbst ersetzen kann).
+  /// Seite mit dem Download im Browser öffnen (wenn Auralis sich nicht selbst
+  /// ersetzen kann).
   static Future<void> openPage(UpdateInfo u) async {
     try {
       if (Platform.isWindows) {
@@ -430,7 +427,6 @@ class Updater {
       } else if (Platform.isLinux) {
         await Process.run('xdg-open', [u.page.toString()]);
       } else {
-        // Android: im Browser öffnen, dort lädt man die neue APK herunter.
         await launchUrl(u.page, mode: LaunchMode.externalApplication);
       }
     } catch (_) {}

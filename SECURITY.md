@@ -16,11 +16,11 @@ Nur die jeweils neueste Version unter *Releases*. / Only the latest release.
 
 ## Kurzüberblick / At a glance
 
-- Anmeldung bei Google mit OAuth 2.0 + PKCE über den System-Browser (Windows)
-  bzw. die Google-Play-Dienste (Android). Auralis sieht nie ein Passwort.
+- Anmeldung bei Google mit OAuth 2.0 + PKCE über den System-Browser.
+  Auralis sieht nie ein Passwort.
 - Nur Leserechte (`youtube.readonly`).
 - Dauerhafter Zugang nur im Schlüsselspeicher des Systems
-  (Windows: DPAPI / Anmeldeinformationen, Android: Keystore). Kurzlebige
+  (Windows: DPAPI / Anmeldeinformationen). Kurzlebige
   Zugänge nur im Arbeitsspeicher.
 - Verbindungen nur zu einer festen Liste von Google-Adressen, nur über HTTPS,
   nur mit Zertifikaten der Google-Stammzertifizierungsstellen (Pinning).

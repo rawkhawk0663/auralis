@@ -9,7 +9,7 @@ import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
 import 'player_widgets.dart';
 
-/// Mini-Player über der Tab-Leiste (Handy). Antippen öffnet den Vollbild-Player.
+/// Mini-Player über der Tab-Leiste (schmales Fenster). Anklicken öffnet den Vollbild-Player.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -73,7 +73,7 @@ class MiniPlayer extends StatelessWidget {
   }
 }
 
-/// Vollbild-Player (Handy). Wischen nach unten / Zurück schliesst ihn.
+/// Vollbild-Player (schmales Fenster). Wischen nach unten / Zurück schliesst ihn.
 class FullPlayer extends StatelessWidget {
   const FullPlayer({super.key});
 

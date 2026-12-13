@@ -167,7 +167,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: Text(tr('Abmelden', 'Sign out')),
                   subtitle: Text(tr('Löscht den Zugang auf diesem Gerät und widerruft ihn bei Google.', 'Deletes access on this device and revokes it at Google.')),
                   onTap: () async {
-                    await s.settings.setWasSignedIn(false);
                     await s.auth.signOut();
                   },
                 ),
@@ -187,35 +186,25 @@ class _SettingsPageState extends State<SettingsPage> {
           head(tr('Player', 'Player')),
           Card(
             child: Column(
-              children: surface.canSignIn
-                  ? [
-                      ListTile(
-                        leading: const AuIconView(AuIcon.user),
-                        title: Text(tr('Im Player bei YouTube anmelden', 'Sign in to YouTube in the player')),
-                        subtitle: Text(tr(
-                            'Damit Premium (ohne Werbung) auch im Player von Auralis gilt. Google erlaubt das nicht immer.',
-                            'So that Premium (no ads) also applies in the Auralis player. Google doesn’t always allow it.')),
-                        onTap: () => _youtubeSignIn(surface),
-                      ),
-                      ListTile(
-                        leading: const AuIconView(AuIcon.logout),
-                        title: Text(tr('Im Player von YouTube abmelden', 'Sign out of YouTube in the player')),
-                        subtitle: Text(tr('Löscht die Anmeldung im Player-Fenster.', 'Removes the sign-in from the player window.')),
-                        onTap: () async {
-                          await surface.signOutYouTube();
-                          _snack(tr('Im Player abgemeldet.', 'Signed out in the player.'));
-                        },
-                      ),
-                    ]
-                  : [
-                      ListTile(
-                        leading: const AuIconView(AuIcon.shield),
-                        title: Text(tr('Offizieller YouTube-Player', 'Official YouTube player')),
-                        subtitle: Text(tr(
-                            'Google erlaubt die YouTube-Anmeldung in Apps nicht. Darum kann YouTube Werbung zeigen, und der Ton läuft nur, solange Auralis offen ist.',
-                            'Google doesn’t allow signing in to YouTube inside apps. YouTube may therefore show ads, and sound only plays while Auralis is open.')),
-                      ),
-                    ],
+              children: [
+                ListTile(
+                  leading: const AuIconView(AuIcon.user),
+                  title: Text(tr('Im Player bei YouTube anmelden', 'Sign in to YouTube in the player')),
+                  subtitle: Text(tr(
+                      'Damit Premium (ohne Werbung) auch im Player von Auralis gilt. Google erlaubt das nicht immer.',
+                      'So that Premium (no ads) also applies in the Auralis player. Google doesn’t always allow it.')),
+                  onTap: () => _youtubeSignIn(surface),
+                ),
+                ListTile(
+                  leading: const AuIconView(AuIcon.logout),
+                  title: Text(tr('Im Player von YouTube abmelden', 'Sign out of YouTube in the player')),
+                  subtitle: Text(tr('Löscht die Anmeldung im Player-Fenster.', 'Removes the sign-in from the player window.')),
+                  onTap: () async {
+                    await surface.signOutYouTube();
+                    _snack(tr('Im Player abgemeldet.', 'Signed out in the player.'));
+                  },
+                ),
+              ],
             ),
           ),
         ],
@@ -260,7 +249,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ListTile(
                 leading: const AuralisMark(size: 26),
                 title: Text('Auralis $auralisVersion'),
-                subtitle: Text(tr('YouTube-Music-Client für Windows und Android', 'YouTube Music client for Windows and Android')),
+                subtitle: Text(tr('YouTube-Music-Client für Windows', 'YouTube Music client for Windows')),
               ),
               ListTile(
                 leading: const AuIconView(AuIcon.update),

@@ -1,7 +1,7 @@
 # Auralis – Hinweise für die Entwicklung
 
-Auralis ist ein Musik-Player für YouTube Premium (Windows und Android), Flutter.
-Hauptgeräte des Besitzers: Windows-Surface und ein Android-Handy. Der Besitzer
+Auralis ist ein Musik-Player für YouTube Premium (nur Windows), Flutter.
+Hauptgerät des Besitzers: Windows-Surface (für Handys gibt es die offizielle App). Der Besitzer
 programmiert nicht selbst: Änderungen in einfacher Sprache erklären, ohne Fachjargon.
 
 Phasen: **1** Grundgerüst, Sicherheit, Anmeldung, Bibliothek, Suche (fertig) ·
@@ -42,16 +42,15 @@ Phasen: **1** Grundgerüst, Sicherheit, Anmeldung, Bibliothek, Suche (fertig) ·
   Inhalt Mitte, ab 1240 rechts „Läuft gerade“, unten `PlayerBar`. Darunter `NavigationBar`
   + `MiniPlayer`. Tasten: Leertaste, Strg+K, Strg+←/→, Escape.
 - Fenster ohne Windows-Titelleiste, drei runde Knöpfe (`lib/app/window_buttons.dart`).
-- Anmeldung: Windows über System-Browser + `127.0.0.1` (`DesktopGoogleAuth`),
-  Android über Play-Dienste (`AndroidGoogleAuth` ↔ Kanal `auralis/auth` in `MainActivity.kt`).
+- Anmeldung über System-Browser + `127.0.0.1` (`DesktopGoogleAuth`).
 - **Ton (Phase 2):** offizieller YouTube-Player (IFrame-API) in einem eingebetteten Fenster:
-  Windows `webview_flutter_windows` (WebView2, feste Version), Android `webview_flutter`.
+  `webview_flutter_windows` (WebView2, feste Version).
   `lib/core/playback/player_protocol.dart` (Seite, geprüfte Nachrichten/Befehle, Absender
-  `https://app.auralis.auralis`), `player_surface.dart` (Fenster je Gerät),
+  `https://app.auralis.auralis`), `player_surface.dart` (das Fenster),
   `features/player/player_stage.dart` (ein Fenster über der App, wandert zum sichtbaren
   `PlayerSlot`, sonst 200 × 200 unten rechts). `PlayerController` bekommt die Nachrichten
-  über `handle`. YouTube-Regeln: Player sichtbar und ≥ 200 × 200, Android kein Hintergrund-Ton.
-  YouTube-Anmeldung im Player nur unter Windows (Einstellungen → Player).
+  über `handle`. YouTube-Regeln: Player sichtbar und ≥ 200 × 200.
+  YouTube-Anmeldung im Player: Einstellungen → Player.
 - Daten: `<ApplicationSupport>/einstellungen.json` (Darstellung, Sprache, Premium-Datum,
   Lautstärke), `fehler.log` (geschwärzt), `update.log`.
 - Einrichtung der Schlüssel: [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md).
@@ -60,4 +59,3 @@ Phasen: **1** Grundgerüst, Sicherheit, Anmeldung, Bibliothek, Suche (fertig) ·
 - `flutter analyze` und `flutter test` müssen sauber sein.
 - Releases baut `.github/workflows/build.yml` bei jedem Push auf `main`
   (Version `0.1.<Laufnummer>`). `security.yml`: OSV-Scanner und Gitleaks.
-- Android-Release wird verkleinert (R8). Nach neuen Android-Bausteinen einen Release-Build testen.

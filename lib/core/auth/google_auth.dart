@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/l10n.dart';
 import '../net/secure_http.dart';
@@ -70,9 +69,8 @@ class Tokens {
 
 enum AuthStatus { signedOut, working, signedIn }
 
-/// Anmeldung bei Google. Plattform je nach Gerät:
-/// - Windows/Linux: [DesktopGoogleAuth] (Browser + Rückmeldung an 127.0.0.1 + PKCE)
-/// - Android: [AndroidGoogleAuth] (Google Play-Dienste; Auralis speichert keine Schlüssel)
+/// Anmeldung bei Google: [DesktopGoogleAuth] (Browser + Rückmeldung an
+/// 127.0.0.1 + PKCE; Linux nur zum Testen).
 abstract class GoogleAuth extends ChangeNotifier {
   GoogleAuth();
 
@@ -100,7 +98,7 @@ abstract class GoogleAuth extends ChangeNotifier {
   Future<String> accessToken();
 
   factory GoogleAuth.forPlatform({required HttpTransport http, required SecretStore secrets}) =>
-      Platform.isAndroid ? AndroidGoogleAuth(http: http) : DesktopGoogleAuth(http: http, secrets: secrets);
+      DesktopGoogleAuth(http: http, secrets: secrets);
 }
 
 /// Windows (und Linux zum Testen): Anmeldung im Standard-Browser nach RFC 8252.
@@ -306,85 +304,4 @@ class LoopbackReceiver {
       '</p></div></body>';
 
   Future<void> close() => _server.close(force: true);
-}
-
-/// Android: Anmeldung über die Google Play-Dienste (AuthorizationClient).
-/// Google verwaltet den dauerhaften Zugang selbst; Auralis bekommt nur einen
-/// kurzlebigen Zugangsschlüssel und hält ihn im Arbeitsspeicher.
-class AndroidGoogleAuth extends GoogleAuth {
-  AndroidGoogleAuth({required this.http});
-  final HttpTransport http;
-
-  static const _channel = MethodChannel('auralis/auth');
-  Tokens? _tokens;
-
-  @override
-  bool get available => true;
-
-  Future<Tokens?> _authorize({required bool interactive}) async {
-    final r = await _channel.invokeMapMethod<String, dynamic>('authorize', {
-      'scopes': GoogleEndpoints.scopes,
-      'interactive': interactive,
-    });
-    final token = r?['accessToken'];
-    if (token is! String || token.isEmpty || token.length > 4096) return null;
-    final granted = (r?['grantedScopes'] as List?)?.whereType<String>().toSet() ?? const <String>{};
-    if (!granted.contains(GoogleEndpoints.scopeReadonly)) {
-      throw AuthException(tr('Die nötige YouTube-Berechtigung wurde nicht erteilt.', 'The required YouTube permission was not granted.'));
-    }
-    // Die Play-Dienste nennen keine Ablaufzeit; Google-Zugänge gelten eine Stunde.
-    return Tokens(accessToken: token, expiresAt: DateTime.now().add(const Duration(minutes: 50)));
-  }
-
-  @override
-  Future<void> restore() async {
-    try {
-      _tokens = await _authorize(interactive: false);
-      if (_tokens != null) setStatus(AuthStatus.signedIn);
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> signIn() async {
-    setStatus(AuthStatus.working);
-    try {
-      _tokens = await _authorize(interactive: true);
-      if (_tokens == null) throw AuthException(tr('Die Anmeldung wurde abgebrochen.', 'Sign-in was cancelled.'));
-      setStatus(AuthStatus.signedIn);
-    } on PlatformException catch (e) {
-      setStatus(AuthStatus.signedOut, error: e.message);
-      throw AuthException(tr('Anmeldung fehlgeschlagen.', 'Sign-in failed.'));
-    } catch (e) {
-      setStatus(AuthStatus.signedOut, error: e.toString());
-      rethrow;
-    }
-  }
-
-  @override
-  Future<String> accessToken() async {
-    final t = _tokens;
-    if (t != null && !t.expired) return t.accessToken;
-    _tokens = await _authorize(interactive: false);
-    if (_tokens == null) {
-      setStatus(AuthStatus.signedOut);
-      throw AuthException(tr('Bitte neu anmelden.', 'Please sign in again.'));
-    }
-    return _tokens!.accessToken;
-  }
-
-  @override
-  Future<void> signOut() async {
-    final t = _tokens?.accessToken;
-    _tokens = null;
-    setStatus(AuthStatus.signedOut);
-    if (t != null) {
-      // Widerruft die Freigabe für Auralis bei Google.
-      try {
-        await http.postForm(GoogleEndpoints.revoke, {'token': t});
-      } catch (_) {}
-    }
-    try {
-      await _channel.invokeMethod<void>('clearToken', {'token': t});
-    } catch (_) {}
-  }
 }
