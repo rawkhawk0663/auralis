@@ -6,6 +6,8 @@ import '../../core/music_source.dart';
 import '../../core/youtube/youtube_api.dart';
 import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
+import '../../widgets/action_menu.dart';
+import '../library/item_actions.dart';
 import '../shell/shell_state.dart';
 
 /// Startseite: Begrüssung, Schnellzugriff, eigene Playlists.
@@ -88,7 +90,9 @@ class _QuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.au;
     final liked = p.id == likedPlaylistId;
-    return Material(
+    return ActionMenuArea(
+      actions: () => playlistActions(context, p, onOpen: onTap),
+      builder: (context, _) => Material(
       color: c.cardHigh,
       borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
@@ -108,6 +112,7 @@ class _QuickTile extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -121,7 +126,9 @@ class _PlaylistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.au;
-    return InkWell(
+    return ActionMenuArea(
+      actions: () => playlistActions(context, p, onOpen: onTap),
+      builder: (context, _) => InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Padding(
@@ -140,6 +147,7 @@ class _PlaylistCard extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

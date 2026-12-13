@@ -11,6 +11,7 @@ import 'package:auralis/core/security/secret_store.dart';
 import 'package:auralis/core/store/json_file.dart';
 import 'package:auralis/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,9 +77,28 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.space);
     await t.pump();
     expect(s.player.playing, isFalse);
+
+    // Rechtsklick auf einen Titel: Kontextmenü, „Als Nächstes abspielen“
+    final before = s.player.queue.length;
+    await t.tap(find.text('Satellites').first, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await t.pumpAndSettle();
+    expect(find.text('Zur Warteschlange hinzufügen'), findsOneWidget);
+    expect(find.text('Link kopieren'), findsOneWidget);
+    await t.tap(find.text('Als Nächstes abspielen'));
+    await t.pumpAndSettle();
+    expect(s.player.queue.length, before + 1);
+    expect(s.player.queue[s.player.index + 1].title, 'Satellites');
+    expect(find.text('Kommt als Nächstes.'), findsOneWidget);
+
+    // Rechtsklick auf eine Playlist in der Bibliothek: zur Warteschlange
+    await t.tap(find.text('Abendruhe').first, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Zur Warteschlange hinzufügen'));
+    await t.pumpAndSettle();
+    expect(s.player.queue.length, before + 1 + 8);
   });
 
-  testWidgets('Handy: Tab-Leiste, Suche, Mini-Player', (t) async {
+  testWidgets('Schmales Fenster: Tab-Leiste, Suche, Mini-Player', (t) async {
     await size(t, 400, 860);
     final s = await t.runAsync(() => _services(tmp));
     await t.runAsync(() => s!.premium.confirm());

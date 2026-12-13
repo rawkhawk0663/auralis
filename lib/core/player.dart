@@ -170,9 +170,19 @@ class PlayerController extends ChangeNotifier {
 
   // -------------------------------------------------------------- Bedienung
 
-  void playList(List<Track> tracks, int start, {String? source}) {
+  /// Höchstens so viele Titel in der Warteschlange (Schutz vor übergrossen Listen).
+  static const maxQueue = 5000;
+
+  /// Spielt [tracks] ab Stelle [start]. Mit [shuffle] wird die Zufallswiedergabe
+  /// eingeschaltet und ein zufälliger Titel gewählt.
+  void playList(List<Track> tracks, int start, {String? source, bool shuffle = false}) {
     if (tracks.isEmpty || start < 0 || start >= tracks.length) return;
-    _queue = List.unmodifiable(tracks);
+    if (shuffle) {
+      _shuffle = true;
+      start = _random.nextInt(tracks.length);
+    }
+    _queue = List.unmodifiable(tracks.length > maxQueue ? tracks.take(maxQueue) : tracks);
+    if (start >= _queue.length) start = 0;
     _index = start;
     _sourceTitle = source;
     _position = Duration.zero;
@@ -181,6 +191,42 @@ class PlayerController extends ChangeNotifier {
     _notice = null;
     _failedInRow = 0;
     _syncTrack(force: true);
+    notifyListeners();
+  }
+
+  /// „Als Nächstes abspielen“: direkt nach dem laufenden Titel einreihen.
+  /// Läuft nichts, beginnt der Titel sofort.
+  void playNext(Track t) {
+    if (current == null) {
+      playList([t], 0);
+      return;
+    }
+    if (_queue.length >= maxQueue) return;
+    _queue = List.unmodifiable([..._queue]..insert(_index + 1, t));
+    notifyListeners();
+  }
+
+  /// „Zur Warteschlange hinzufügen“: hinten anhängen. Läuft nichts, beginnt
+  /// die Wiedergabe mit dem ersten Titel. Gibt zurück, wie viele dazukamen.
+  int addToQueue(List<Track> tracks) {
+    if (tracks.isEmpty) return 0;
+    if (current == null) {
+      playList(tracks, 0);
+      return _queue.length;
+    }
+    final room = maxQueue - _queue.length;
+    if (room <= 0) return 0;
+    final add = tracks.take(room).toList();
+    _queue = List.unmodifiable([..._queue, ...add]);
+    notifyListeners();
+    return add.length;
+  }
+
+  /// Entfernt einen Titel aus der Warteschlange (nicht den laufenden).
+  void removeFromQueue(int i) {
+    if (i < 0 || i >= _queue.length || i == _index) return;
+    _queue = List.unmodifiable([..._queue]..removeAt(i));
+    if (i < _index) _index--;
     notifyListeners();
   }
 

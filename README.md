@@ -17,7 +17,8 @@ Start / Suche / Bibliothek und ein Mini-Player.
 - [x] Bibliothek (Playlists, „Mag ich“), Suche, Warteschlange, Tastenkürzel
 - [x] Updates in der App (unterschrieben)
 - [x] **Wiedergabe** über den offiziellen YouTube-Player. Ohne Werbung nur, wenn man im Player bei YouTube angemeldet ist (*Einstellungen → Player*).
-- [ ] Kontextmenüs, Playlists bearbeiten, Medientasten
+- [x] **Kontextmenüs** (Rechtsklick, langes Drücken oder „…“): als Nächstes abspielen, zur Warteschlange, in YouTube Music öffnen, Link kopieren
+- [ ] Medientasten, Playlists bearbeiten
 
 ## Installieren
 

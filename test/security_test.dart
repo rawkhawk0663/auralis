@@ -2,6 +2,7 @@ import 'package:auralis/core/net/secure_http.dart';
 import 'package:auralis/core/security/pkce.dart';
 import 'package:auralis/core/security/redact.dart';
 import 'package:auralis/core/security/sanitize.dart';
+import 'package:auralis/core/youtube/links.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -76,6 +77,22 @@ void main() {
       expect(out, isNot(contains('geheim123')));
       expect(out, isNot(contains('GOCSPX-abc')));
       expect(out, contains('state=xyz'));
+    });
+  });
+  group('YouTube-Links', () {
+    test('nur geprüfte IDs ergeben eine Adresse', () {
+      expect(YouTubeLinks.track('dQw4w9WgXcQ').toString(), 'https://music.youtube.com/watch?v=dQw4w9WgXcQ');
+      expect(YouTubeLinks.playlist('PLabc_-1').toString(), 'https://music.youtube.com/playlist?list=PLabc_-1');
+      expect(YouTubeLinks.track('a&list=x'), isNull);
+      expect(YouTubeLinks.track('../x'), isNull);
+      expect(YouTubeLinks.playlist(''), isNull);
+    });
+    test('öffnet nur YouTube-Adressen über https', () {
+      expect(YouTubeLinks.open(Uri.parse('http://music.youtube.com/watch?v=a')), isFalse);
+      expect(YouTubeLinks.open(Uri.parse('https://music.youtube.com.evil.example/')), isFalse);
+      expect(YouTubeLinks.open(Uri.parse('https://user@music.youtube.com/')), isFalse);
+      expect(YouTubeLinks.open(Uri.parse('https://music.youtube.com:8443/')), isFalse);
+      expect(YouTubeLinks.open(null), isFalse);
     });
   });
 }

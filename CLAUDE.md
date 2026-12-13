@@ -5,7 +5,8 @@ Hauptgerät des Besitzers: Windows-Surface (für Handys gibt es die offizielle A
 programmiert nicht selbst: Änderungen in einfacher Sprache erklären, ohne Fachjargon.
 
 Phasen: **1** Grundgerüst, Sicherheit, Anmeldung, Bibliothek, Suche (fertig) ·
-**2** Wiedergabe über den offiziellen YouTube-Player (fertig) · **3** Kontextmenüs, Playlists bearbeiten, Medientasten, Mitteilungen.
+**2** Wiedergabe über den offiziellen YouTube-Player (fertig) · **3** Kontextmenüs (fertig: `widgets/action_menu.dart`, `features/library/item_actions.dart`),
+Medientasten, Playlists bearbeiten.
 
 ## Grundsätze (nie brechen)
 - **Sicherheit zuerst** (Wunsch des Besitzers: „MUSS sicher gegen Hacker sein“).

@@ -8,6 +8,8 @@ import '../../core/music_source.dart';
 import '../../core/youtube/youtube_api.dart';
 import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
+import '../../widgets/action_menu.dart';
+import 'item_actions.dart';
 import 'track_list.dart';
 
 /// Eine Playlist: Kopf mit Cover, Abspielen, Titelliste.
@@ -131,6 +133,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
                           size: 26,
                           onPressed: s.player.toggleShuffle,
                         ),
+                        const SizedBox(width: 4),
+                        MoreButton(actions: () => playlistActions(context, p), label: tr('Weitere Optionen für ${p.title}', 'More options for ${p.title}')),
                       ],
                     ),
                   ),

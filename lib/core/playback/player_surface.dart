@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart' as ww;
 
 import '../../app/error_log.dart';
+import '../youtube/links.dart';
 import 'player_protocol.dart';
 
 /// Das Fenster mit dem offiziellen YouTube-Player (WebView2 unter
@@ -44,13 +44,7 @@ abstract class PlayerSurface {
   }
 
   /// Fremde YouTube-Adressen (z. B. Klick auf das Logo im Player) im Browser öffnen.
-  static void openExternally(Uri? u) {
-    if (u == null || u.scheme != 'https') return;
-    final h = u.host.toLowerCase();
-    if (h == 'www.youtube.com' || h == 'youtube.com' || h == 'm.youtube.com' || h == 'music.youtube.com' || h == 'youtu.be') {
-      unawaited(launchUrl(u, mode: LaunchMode.externalApplication).catchError((Object _) => false));
-    }
-  }
+  static void openExternally(Uri? u) => YouTubeLinks.open(u);
 }
 
 // ------------------------------------------------------------------ Windows

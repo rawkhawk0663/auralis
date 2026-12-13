@@ -7,6 +7,8 @@ import '../../app/theme.dart';
 import '../../core/app_scope.dart';
 import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
+import '../../widgets/action_menu.dart';
+import '../library/item_actions.dart';
 import '../shell/shell_state.dart';
 
 /// Spalte rechts (Computer): grosses Cover, Titel, „Als Nächstes“.
@@ -92,36 +94,50 @@ class NowPlayingPanel extends StatelessWidget {
                           const SizedBox(height: 8),
                           if (p.upNext().isEmpty) Text(tr('Danach ist Schluss.', 'Nothing after this.'), style: TextStyle(color: c.muted)),
                           for (final (i, n) in p.upNext(4).indexed)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () => p.playList(p.queue, p.index + 1 + i, source: p.sourceTitle),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6),
-                                child: Row(
-                                  children: [
-                                    Cover(title: n.title, image: n.thumbnail, size: 40, radius: 4),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                            ActionMenuArea(
+                              actions: () => trackActions(context, n, onPlay: () => p.playList(p.queue, p.index + 1 + i, source: p.sourceTitle), queueIndex: p.index + 1 + i),
+                              builder: (context, hovered) => Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () => p.playList(p.queue, p.index + 1 + i, source: p.sourceTitle),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 6),
+                                      child: Row(
                                         children: [
-                                          Text(
-                                            n.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontWeight: FontWeight.w500),
-                                          ),
-                                          Text(
-                                            n.artist,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(color: c.muted, fontSize: 13),
+                                          Cover(title: n.title, image: n.thumbnail, size: 40, radius: 4),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  n.title,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(fontWeight: FontWeight.w500),
+                                                ),
+                                                Text(
+                                                  n.artist,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(color: c.muted, fontSize: 13),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  ),
+                                  MoreButton(
+                                    visible: hovered,
+                                    actions: () => trackActions(context, n, onPlay: () => p.playList(p.queue, p.index + 1 + i, source: p.sourceTitle), queueIndex: p.index + 1 + i),
+                                    label: tr('Weitere Optionen für ${n.title}', 'More options for ${n.title}'),
+                                  ),
+                                ],
                               ),
                             ),
                         ],

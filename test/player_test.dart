@@ -31,6 +31,33 @@ void main() {
       p.next();
       expect(p.current?.id, 'a');
     });
+    test('Als Nächstes, Warteschlange, Entfernen', () {
+      final p = PlayerController();
+      const extra = Track(id: 'x', title: 'Extra', artist: 'Y');
+      p.addToQueue([extra]);
+      expect(p.current?.id, 'x', reason: 'leere Warteschlange: sofort abspielen');
+      p.playList(_tracks, 0);
+      p.playNext(extra);
+      expect(p.queue.map((t) => t.id), ['a', 'x', 'b', 'c']);
+      expect(p.addToQueue(const [Track(id: 'z', title: 'Z', artist: 'Y')]), 1);
+      expect(p.queue.last.id, 'z');
+      p.next();
+      expect(p.current?.id, 'x');
+      p.removeFromQueue(0);
+      expect(p.current?.id, 'x', reason: 'laufender Titel bleibt');
+      expect(p.index, 0);
+      p.removeFromQueue(0);
+      expect(p.queue.length, 4, reason: 'der laufende Titel lässt sich nicht entfernen');
+    });
+    test('Zufällig abspielen schaltet Zufall ein; Warteschlange hat eine Grenze', () {
+      final p = PlayerController()..playList(_tracks, 0, shuffle: true);
+      expect(p.shuffle, isTrue);
+      expect(p.current, isNotNull);
+      final many = [for (var i = 0; i < PlayerController.maxQueue + 10; i++) Track(id: 't$i', title: '$i', artist: 'Y')];
+      p.playList(many, 0);
+      expect(p.queue.length, PlayerController.maxQueue);
+      expect(p.addToQueue(_tracks), 0);
+    });
     test('Zurück: erst an den Anfang, dann zum vorherigen Titel', () {
       final p = PlayerController()..playList(_tracks, 2);
       p.seek(const Duration(seconds: 30));

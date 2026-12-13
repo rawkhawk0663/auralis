@@ -49,6 +49,7 @@ Ausserhalb: Ein Angreifer mit Admin-/Root-Rechten auf dem Gerät oder mit dem en
 | Bilder von fremden Servern (Tracking) | Nur `https` und nur `i.ytimg.com`, `yt3.ggpht.com`, `yt3.googleusercontent.com`, `lh3.googleusercontent.com`. |
 | Ungültige IDs in Adressen | IDs nur aus `[A-Za-z0-9_-]`, höchstens 64 Zeichen. |
 | Suche als Angriffsweg | Länge begrenzt, Steuerzeichen raus, sauber kodiert. |
+| Links aus dem Kontextmenü („Öffnen“, „Link kopieren“) | `YouTubeLinks`: Adresse wird aus einer geprüften ID gebaut; geöffnet wird nur `https` zu YouTube-Adressen (kein Port, kein Benutzername). |
 
 ### Player-Fenster (`lib/core/playback/`, `lib/features/player/player_stage.dart`)
 Der Ton kommt vom offiziellen YouTube-Player in einem eingebetteten Browser-Fenster

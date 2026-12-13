@@ -33,6 +33,9 @@ enum AuIcon {
   external('<path d="M13.5 4.5h6v6M19.5 4.5l-8 8"/><path d="M17 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H10"/>'),
   logout('<path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5"/>'),
   note('<path d="M9 18V6.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
+  playNext('<path d="M4 6.5h9M4 11.5h6M4 16.5h9"/><path fill="currentColor" d="M14.5 8.6c0-.6.6-.9 1.1-.6l4 2.4c.5.3.5 1 0 1.3l-4 2.4c-.5.3-1.1 0-1.1-.6z"/>'),
+  link('<path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.1-3.1a3.6 3.6 0 0 0-5.1-5.1l-1.2 1.2"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.1 3.1a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2"/>'),
+  remove('<path d="M5.5 12h13"/>'),
   download('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.5 12.5l3.5 3.5 3.5-3.5"/>');
 
   const AuIcon(this.body);

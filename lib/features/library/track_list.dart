@@ -4,9 +4,12 @@ import '../../app/l10n.dart';
 import '../../app/theme.dart';
 import '../../core/app_scope.dart';
 import '../../core/youtube/youtube_api.dart';
+import '../../widgets/action_menu.dart';
 import '../../widgets/visuals.dart';
+import 'item_actions.dart';
 
-/// Titelliste (als Sliver). Antippen spielt ab dieser Stelle.
+/// Titelliste (als Sliver). Antippen spielt ab dieser Stelle; Rechtsklick oder
+/// langes Drücken öffnet das Kontextmenü.
 class TrackList extends StatelessWidget {
   const TrackList({super.key, required this.tracks, required this.source, this.showHeader = true});
   final List<Track> tracks;
@@ -32,6 +35,7 @@ class TrackList extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(child: Text(tr('Titel', 'Title'))),
                   SizedBox(width: 60, child: Text(tr('Dauer', 'Time'), textAlign: TextAlign.right)),
+                  const SizedBox(width: 44),
                 ],
               ),
             ),
@@ -56,6 +60,19 @@ class TrackRow extends StatelessWidget {
     final c = context.au;
     final current = s.player.current?.id == track.id;
     final accent = Theme.of(context).colorScheme.primary;
+    List<MenuAction> actions() => trackActions(context, track, onPlay: onTap);
+    return ActionMenuArea(
+      actions: actions,
+      builder: (context, hovered) => Row(
+        children: [
+          Expanded(child: _body(context, current, accent, c, s)),
+          MoreButton(actions: actions, visible: hovered, label: tr('Weitere Optionen für ${track.title}', 'More options for ${track.title}')),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, bool current, Color accent, AuralisColors c, AppServices s) {
     return Semantics(
       button: true,
       label: tr('${track.title} von ${track.artist} abspielen', 'Play ${track.title} by ${track.artist}'),

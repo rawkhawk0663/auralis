@@ -6,7 +6,9 @@ import '../../core/music_source.dart';
 import '../../core/youtube/youtube_api.dart';
 import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
+import '../../widgets/action_menu.dart';
 import '../shell/shell_state.dart';
+import 'item_actions.dart';
 
 /// Liste der Bibliothek (Seitenleiste am Computer, eigener Bereich im schmalen Fenster).
 class LibraryList extends StatelessWidget {
@@ -50,7 +52,9 @@ class _LibraryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.au;
     final liked = p.id == likedPlaylistId;
-    return Material(
+    return ActionMenuArea(
+      actions: () => playlistActions(context, p, onOpen: onTap),
+      builder: (context, _) => Material(
       color: selected ? c.cardHigh : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
@@ -89,6 +93,7 @@ class _LibraryTile extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
