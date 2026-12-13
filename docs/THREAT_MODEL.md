@@ -1,6 +1,6 @@
 # Bedrohungsmodell Auralis
 
-Stand: Phase 1 (Grundgerüst, Anmeldung, Bibliothek, Suche; Wiedergabe folgt in Phase 2).
+Stand: Phase 2 (Grundgerüst, Anmeldung, Bibliothek, Suche, Wiedergabe über den offiziellen Player).
 Methode: STRIDE pro Bereich. Jede Massnahme nennt die Stelle im Code.
 
 ## Was schützen wir?
@@ -51,6 +51,19 @@ Ausserhalb: Ein Angreifer mit Admin-/Root-Rechten auf dem Gerät oder mit dem en
 | Ungültige IDs in Adressen | IDs nur aus `[A-Za-z0-9_-]`, höchstens 64 Zeichen. |
 | Suche als Angriffsweg | Länge begrenzt, Steuerzeichen raus, sauber kodiert. |
 
+### Player-Fenster (`lib/core/playback/`, `lib/features/player/player_stage.dart`)
+Der Ton kommt vom offiziellen YouTube-Player in einem eingebetteten Browser-Fenster
+(Windows: WebView2, Android: WebView). Dort läuft fremder Code (der Player von YouTube).
+| Bedrohung | Massnahme |
+|---|---|
+| Player-Code greift auf Zugänge der App zu | Das Fenster bekommt nie einen Token. Die App spricht mit ihm nur über eine Nachrichten-Brücke. |
+| Gefälschte Nachrichten aus dem Fenster | `PlayerMessage.parse`: nur vier bekannte Nachrichten, feste Felder, Zahlen mit Grenzen, höchstens 512 Zeichen. Nachrichten werden nur angenommen, solange die eigene Player-Seite angezeigt wird. Auf Android ist die Brücke technisch auch im YouTube-Rahmen sichtbar; sie kann dort aber nur diese geprüften Nachrichten auslösen. |
+| Eingeschleuster Code über Befehle | `PlayerCommand`: Video-IDs nur aus `[A-Za-z0-9_-]`, Zahlen formatiert, keine freien Texte. |
+| Umleitung auf fremde Seiten | Als Hauptseite nur `https://app.auralis.auralis/` (eigene Seite). Andere YouTube-Adressen gehen in den Browser, alles andere wird blockiert. Keine Popups, keine Berechtigungen (Kamera, Mikrofon, Ort), kein Dateizugriff (Android). |
+| Fremde Skripte in der Seite | Inhaltsrichtlinie (CSP): Skripte und Rahmen nur von `www.youtube.com`/`s.ytimg.com`, keine Formulare, kein `base`. |
+| YouTube-Anmeldung im Player (nur Windows, freiwillig) | Eigener Speicherort für das Player-Fenster (`player-webview`), getrennt von allem anderen. Während der Anmeldung sind nur Google-/YouTube-Adressen erlaubt. „Im Player abmelden“ löscht die Cookies. |
+| Regeln von YouTube | Absender (`Referer`) mit App-Kennung, Player immer sichtbar und mindestens 200 × 200 Punkte, auf Android kein Ton im Hintergrund. |
+
 ### Updates (`lib/app/updater.dart`, `lib/app/update_signature.dart`)
 | Bedrohung | Massnahme |
 |---|---|
@@ -79,7 +92,8 @@ Ausserhalb: Ein Angreifer mit Admin-/Root-Rechten auf dem Gerät oder mit dem en
 
 ## Bekannte Grenzen
 
-- **Premium lässt sich nicht prüfen.** Die offizielle Schnittstelle verrät nicht, ob ein Konto Premium hat. Auralis fragt deshalb einmal im Jahr nach. Werbefreiheit setzt in Phase 2 der offizielle Player von YouTube selbst durch.
+- **Premium lässt sich nicht prüfen.** Die offizielle Schnittstelle verrät nicht, ob ein Konto Premium hat. Auralis fragt deshalb einmal im Jahr nach. Werbefreiheit setzt der offizielle Player selbst durch – nur wenn man im Player-Fenster bei YouTube angemeldet ist (Windows, wenn Google es zulässt; Android: Google sperrt Anmeldungen in App-Fenstern).
+- **Der eingebettete Browser (WebView2 / Android-WebView)** wird vom Betriebssystem bzw. Google Play aktualisiert, nicht von Auralis. Der Windows-Baustein dafür (`webview_flutter_windows`) ist auf eine feste Version gepinnt.
 - **Desktop-Client-Geheimnis:** Google behandelt es bei Desktop-Apps ausdrücklich als nicht geheim; die Sicherheit kommt von PKCE und der Rückleitung auf `127.0.0.1`.
 - **Windows-Programm ist nicht mit einem Code-Signing-Zertifikat signiert** (kostenpflichtig). Daher die SmartScreen-Warnung beim ersten Start. Echtheit über Attestation/SHA-256 prüfbar.
 - **Zertifikats-Pinning auf Stammzertifikate:** Wechselt Google die Stammzertifizierungsstelle, braucht es ein Update. Die Liste deckt alle heute von Google genutzten Stämme ab.

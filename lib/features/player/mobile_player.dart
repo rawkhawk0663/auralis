@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'player_stage.dart';
+
 import '../../app/l10n.dart';
 import '../../app/theme.dart';
 import '../../core/app_scope.dart';
@@ -21,7 +23,7 @@ class MiniPlayer extends StatelessWidget {
         final t = p.current;
         if (t == null) return const SizedBox.shrink();
         final base = coverColorFor(t.title);
-        final d = t.duration?.inMilliseconds ?? 0;
+        final d = p.duration?.inMilliseconds ?? 0;
         final progress = d == 0 ? 0.0 : (p.position.inMilliseconds / d).clamp(0.0, 1.0);
         return Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
@@ -116,7 +118,10 @@ class FullPlayer extends StatelessWidget {
                       ),
                       const Spacer(),
                       if (t != null)
-                        LayoutBuilder(builder: (context, box) => Cover(title: t.title, image: t.thumbnail, size: box.maxWidth.clamp(0, 420), radius: 10)),
+                        LayoutBuilder(builder: (context, box) {
+                          final w = box.maxWidth.clamp(0.0, 420.0);
+                          return PlayerSlot(size: Size.square(w), fallback: Cover(title: t.title, image: t.thumbnail, size: w, radius: 10));
+                        }),
                       const Spacer(),
                       if (t != null)
                         Align(
@@ -135,7 +140,7 @@ class FullPlayer extends StatelessWidget {
                       const SizedBox(height: 8),
                       TransportControls(player: p, big: true),
                       const SizedBox(height: 16),
-                      const PreviewBadge(),
+                      if (!p.hasSound) const PreviewBadge(),
                     ],
                   ),
                 ),

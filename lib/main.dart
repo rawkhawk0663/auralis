@@ -23,6 +23,7 @@ import 'core/store/json_file.dart';
 import 'core/youtube/youtube_api.dart';
 import 'features/onboarding/premium_screen.dart';
 import 'features/onboarding/sign_in_screen.dart';
+import 'features/player/player_stage.dart';
 import 'features/shell/home_shell.dart';
 
 /// Mit erfundenen Daten starten (`--dart-define=AURALIS_DEMO=true`), z. B. für
@@ -85,7 +86,7 @@ class _AuralisAppState extends State<AuralisApp> {
           theme: buildAuralisTheme(Brightness.light),
           darkTheme: buildAuralisTheme(Brightness.dark),
           themeMode: _theme,
-          builder: (context, child) => WindowButtonsOverlay(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => WindowButtonsOverlay(child: PlayerStage(child: child ?? const SizedBox.shrink())),
           home: _Gate(onThemeChanged: (m) => setState(() => _theme = m)),
         ),
       ),

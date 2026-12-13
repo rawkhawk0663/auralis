@@ -46,7 +46,7 @@ class PlayerBar extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const PreviewBadge(),
+                          if (!p.hasSound) const PreviewBadge(),
                         ],
                       ),
               ),

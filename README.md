@@ -16,7 +16,7 @@ Start / Suche / Bibliothek und ein Mini-Player.
 - [x] Premium-Bestätigung, Anmeldung mit Google (nur Leserechte)
 - [x] Bibliothek (Playlists, „Mag ich“), Suche, Warteschlange, Tastenkürzel
 - [x] Updates in der App (unterschrieben)
-- [ ] **Wiedergabe** über den offiziellen YouTube-Player (Phase 2) – bis dahin „Vorschau ohne Ton“
+- [x] **Wiedergabe** über den offiziellen YouTube-Player. Ohne Werbung nur, wenn man im Player bei YouTube angemeldet ist (Windows: *Einstellungen → Player*; auf Android sperrt Google das). Auf Android läuft der Ton nur, solange Auralis offen ist.
 - [ ] Kontextmenüs, Playlists bearbeiten, Medientasten
 
 ## Installieren

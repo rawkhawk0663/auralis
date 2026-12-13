@@ -10,6 +10,8 @@ import '../../app/version.dart';
 import '../../core/app_scope.dart';
 import '../../widgets/au_icons.dart';
 import '../../widgets/visuals.dart';
+import '../player/player_stage.dart';
+import '../../core/playback/player_surface.dart';
 
 /// Einstellungen. [onThemeChanged] / [onLanguageChanged] bauen die App neu auf.
 class SettingsPage extends StatefulWidget {
@@ -26,6 +28,59 @@ class _SettingsPageState extends State<SettingsPage> {
   double? _progress;
 
   void _snack(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _youtubeSignIn(PlayerSurface surface) async {
+    var done = false;
+    void onChange() {
+      if (!surface.signingIn.value && !done && mounted) {
+        done = true;
+        Navigator.of(context, rootNavigator: true).maybePop();
+      }
+    }
+
+    await surface.startSignIn();
+    surface.signingIn.addListener(onChange);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        final screen = MediaQuery.sizeOf(context);
+        final size = Size((screen.width - 96).clamp(280.0, 900.0), (screen.height - 260).clamp(300.0, 660.0));
+        return Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('Bei YouTube anmelden', 'Sign in to YouTube'), style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: size.width,
+                  child: Text(tr(
+                      'Melde dich mit deinem Premium-Konto an. Zeigt Google „Dieser Browser ist möglicherweise nicht sicher“, erlaubt Google die Anmeldung hier nicht – dann bitte schliessen.',
+                      'Sign in with your Premium account. If Google says “This browser may not be secure”, Google doesn’t allow signing in here – please close this window then.')),
+                ),
+                const SizedBox(height: 12),
+                PlayerSlot(size: size, fallback: const ColoredBox(color: Colors.black)),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Schliessen', 'Close'))),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    surface.signingIn.removeListener(onChange);
+    final wasDone = done;
+    done = true;
+    await surface.endSignIn();
+    if (wasDone && mounted) _snack(tr('Fertig. Premium gilt jetzt auch im Player, wenn die Anmeldung geklappt hat.', 'Done. Premium now applies in the player too if sign-in worked.'));
+  }
 
   Future<void> _checkUpdates() async {
     setState(() => _checking = true);
@@ -128,6 +183,42 @@ class _SettingsPageState extends State<SettingsPage> {
             trailing: TextButton(onPressed: s.premium.revoke, child: Text(tr('Zurücksetzen', 'Reset'))),
           ),
         ),
+        if (PlayerStageScope.maybeOf(context)?.surface case final surface?) ...[
+          head(tr('Player', 'Player')),
+          Card(
+            child: Column(
+              children: surface.canSignIn
+                  ? [
+                      ListTile(
+                        leading: const AuIconView(AuIcon.user),
+                        title: Text(tr('Im Player bei YouTube anmelden', 'Sign in to YouTube in the player')),
+                        subtitle: Text(tr(
+                            'Damit Premium (ohne Werbung) auch im Player von Auralis gilt. Google erlaubt das nicht immer.',
+                            'So that Premium (no ads) also applies in the Auralis player. Google doesn’t always allow it.')),
+                        onTap: () => _youtubeSignIn(surface),
+                      ),
+                      ListTile(
+                        leading: const AuIconView(AuIcon.logout),
+                        title: Text(tr('Im Player von YouTube abmelden', 'Sign out of YouTube in the player')),
+                        subtitle: Text(tr('Löscht die Anmeldung im Player-Fenster.', 'Removes the sign-in from the player window.')),
+                        onTap: () async {
+                          await surface.signOutYouTube();
+                          _snack(tr('Im Player abgemeldet.', 'Signed out in the player.'));
+                        },
+                      ),
+                    ]
+                  : [
+                      ListTile(
+                        leading: const AuIconView(AuIcon.shield),
+                        title: Text(tr('Offizieller YouTube-Player', 'Official YouTube player')),
+                        subtitle: Text(tr(
+                            'Google erlaubt die YouTube-Anmeldung in Apps nicht. Darum kann YouTube Werbung zeigen, und der Ton läuft nur, solange Auralis offen ist.',
+                            'Google doesn’t allow signing in to YouTube inside apps. YouTube may therefore show ads, and sound only plays while Auralis is open.')),
+                      ),
+                    ],
+            ),
+          ),
+        ],
         head(tr('Darstellung', 'Appearance')),
         Card(
           child: Padding(

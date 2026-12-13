@@ -2,15 +2,21 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../app/l10n.dart';
+import 'playback/player_protocol.dart';
 import 'youtube/youtube_api.dart';
 
 enum LoopMode { off, all, one }
 
+/// Schickt einen geprüften Befehl ([PlayerCommand]) an den offiziellen Player.
+typedef EngineSend = Future<void> Function(String command);
+
 /// Warteschlange und Bedienung des Players.
 ///
-/// Paket 1: Die Bedienung (Warteschlange, Weiter/Zurück, Zufall, Wiederholen,
-/// Lautstärke) ist fertig. Den Ton liefert in Paket 2 der offizielle
-/// YouTube-Player; bis dahin läuft die Zeit nicht mit.
+/// Den Ton liefert der offizielle YouTube-Player (Player-Fenster, siehe
+/// `features/player/player_stage.dart`). Er meldet sich mit [attachEngine] an
+/// und schickt seine Nachrichten an [handle]. Ohne Player (Tests, Vorschau
+/// mit erfundenen Daten) funktioniert die Bedienung, nur ohne Ton.
 class PlayerController extends ChangeNotifier {
   PlayerController({double volume = 0.7}) : _volume = volume.clamp(0.0, 1.0);
 
@@ -21,8 +27,15 @@ class PlayerController extends ChangeNotifier {
   LoopMode _repeat = LoopMode.off;
   double _volume;
   Duration _position = Duration.zero;
+  Duration? _engineDuration;
   String? _sourceTitle;
+  String? _notice;
+  int _failedInRow = 0;
   final _random = Random();
+
+  EngineSend? _send;
+  bool _engineReady = false;
+  String? _loadedId;
 
   List<Track> get queue => _queue;
   int get index => _index;
@@ -33,6 +46,15 @@ class PlayerController extends ChangeNotifier {
   double get volume => _volume;
   Duration get position => _position;
 
+  /// Länge des Titels: vom Player, sonst aus der Bibliothek.
+  Duration? get duration => _engineDuration ?? current?.duration;
+
+  /// Ist der offizielle Player verbunden (also mit Ton)?
+  bool get hasSound => _send != null;
+
+  /// Hinweis für die Oberfläche, z. B. wenn ein Titel nicht abgespielt werden darf.
+  String? get notice => _notice;
+
   /// Woher die Warteschlange kommt (z. B. Name der Playlist).
   String? get sourceTitle => _sourceTitle;
 
@@ -40,19 +62,144 @@ class PlayerController extends ChangeNotifier {
   List<Track> upNext([int n = 5]) =>
       _index < 0 ? const [] : _queue.skip(_index + 1).take(n).toList();
 
+  // ---------------------------------------------------------------- Player
+
+  void attachEngine(EngineSend send) {
+    _send = send;
+    _engineReady = false;
+    _loadedId = null;
+    notifyListeners();
+  }
+
+  void detachEngine(EngineSend send) {
+    if (!identical(_send, send)) return;
+    _send = null;
+    _engineReady = false;
+    _loadedId = null;
+    _playing = false;
+    notifyListeners();
+  }
+
+  void _command(String cmd) {
+    final s = _send;
+    if (s == null || !_engineReady) return;
+    s(cmd).catchError((Object _) {});
+  }
+
+  /// Lädt den aktuellen Titel in den Player (nur wenn er gewechselt hat).
+  void _syncTrack({bool force = false}) {
+    final t = current;
+    if (_send == null || !_engineReady) return;
+    if (t == null || !_playing) {
+      if (_loadedId != null && !_playing) _command(PlayerCommand.pause());
+      return;
+    }
+    if (!force && _loadedId == t.id) {
+      _command(PlayerCommand.play());
+      return;
+    }
+    try {
+      _command(PlayerCommand.load(t.id, start: _position));
+      _loadedId = t.id;
+      _engineDuration = null;
+    } on ArgumentError {
+      _skipBroken();
+    }
+  }
+
+  /// Nachricht vom Player (bereits geprüft, siehe [PlayerMessage.parse]).
+  void handle(PlayerMessage m) {
+    switch (m) {
+      case PlayerReady():
+        _engineReady = true;
+        _loadedId = null;
+        _command(PlayerCommand.volume(_volume));
+        _syncTrack(force: true);
+      case PlayerStateChanged(:final state):
+        switch (state) {
+          case YtState.playing:
+            _playing = true;
+            _failedInRow = 0;
+            _notice = null;
+          case YtState.paused:
+            _playing = false;
+          case YtState.ended:
+            _onEnded();
+            return;
+          case YtState.unstarted || YtState.buffering || YtState.cued:
+            break;
+        }
+      case PlayerTime(:final position, :final duration):
+        if (position == _position && (duration == Duration.zero || duration == _engineDuration)) return;
+        _position = position;
+        if (duration > Duration.zero) _engineDuration = duration;
+      case PlayerError(:final notEmbeddable):
+        _notice = notEmbeddable
+            ? tr('Dieser Titel darf nur direkt auf YouTube abgespielt werden – weiter zum nächsten.',
+                'This song can only be played on YouTube itself – skipping to the next one.')
+            : tr('Dieser Titel lässt sich gerade nicht abspielen – weiter zum nächsten.',
+                'This song can’t be played right now – skipping to the next one.');
+        _skipBroken();
+        return;
+    }
+    notifyListeners();
+  }
+
+  void _onEnded() {
+    if (_repeat == LoopMode.one) {
+      _position = Duration.zero;
+      _command(PlayerCommand.seek(Duration.zero));
+      _command(PlayerCommand.play());
+      notifyListeners();
+      return;
+    }
+    _advance();
+  }
+
+  /// Nach einem Fehler zum nächsten Titel, aber nicht endlos im Kreis.
+  void _skipBroken() {
+    _failedInRow++;
+    if (_failedInRow >= _queue.length) {
+      _playing = false;
+      _command(PlayerCommand.stop());
+      notifyListeners();
+      return;
+    }
+    _advance(wrap: true);
+  }
+
+  /// Pause, wenn die App in den Hintergrund geht (Android).
+  void pauseForBackground() {
+    if (!_playing || _send == null) return;
+    _playing = false;
+    _command(PlayerCommand.pause());
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------- Bedienung
+
   void playList(List<Track> tracks, int start, {String? source}) {
     if (tracks.isEmpty || start < 0 || start >= tracks.length) return;
     _queue = List.unmodifiable(tracks);
     _index = start;
     _sourceTitle = source;
     _position = Duration.zero;
+    _engineDuration = null;
     _playing = true;
+    _notice = null;
+    _failedInRow = 0;
+    _syncTrack(force: true);
     notifyListeners();
   }
 
   void togglePlay() {
     if (current == null) return;
     _playing = !_playing;
+    if (_playing && _loadedId != current!.id) {
+      _syncTrack(force: true);
+    } else {
+      _command(_playing ? PlayerCommand.play() : PlayerCommand.pause());
+    }
     notifyListeners();
   }
 
@@ -60,7 +207,16 @@ class PlayerController extends ChangeNotifier {
     if (_queue.isEmpty) return;
     if (_repeat == LoopMode.one) {
       _position = Duration.zero;
-    } else if (_shuffle && _queue.length > 1) {
+      _command(PlayerCommand.seek(Duration.zero));
+      notifyListeners();
+      return;
+    }
+    _advance();
+  }
+
+  void _advance({bool wrap = false}) {
+    if (_queue.isEmpty) return;
+    if (_shuffle && _queue.length > 1) {
       var i = _index;
       while (i == _index) {
         i = _random.nextInt(_queue.length);
@@ -68,12 +224,15 @@ class PlayerController extends ChangeNotifier {
       _index = i;
     } else if (_index + 1 < _queue.length) {
       _index++;
-    } else if (_repeat == LoopMode.all) {
+    } else if (_repeat == LoopMode.all || wrap) {
       _index = 0;
     } else {
       _playing = false;
+      _command(PlayerCommand.pause());
     }
     _position = Duration.zero;
+    _engineDuration = null;
+    _syncTrack(force: true);
     notifyListeners();
   }
 
@@ -82,9 +241,12 @@ class PlayerController extends ChangeNotifier {
     if (_queue.isEmpty) return;
     if (_position > const Duration(seconds: 3) || _index == 0) {
       _position = Duration.zero;
+      _command(PlayerCommand.seek(Duration.zero));
     } else {
       _index--;
       _position = Duration.zero;
+      _engineDuration = null;
+      _syncTrack(force: true);
     }
     notifyListeners();
   }
@@ -100,14 +262,22 @@ class PlayerController extends ChangeNotifier {
   }
 
   void seek(Duration to) {
-    final d = current?.duration;
+    final d = duration;
     if (d == null) return;
     _position = to < Duration.zero ? Duration.zero : (to > d ? d : to);
+    _command(PlayerCommand.seek(_position));
     notifyListeners();
   }
 
   void setVolume(double v) {
     _volume = v.clamp(0.0, 1.0);
+    _command(PlayerCommand.volume(_volume));
+    notifyListeners();
+  }
+
+  void clearNotice() {
+    if (_notice == null) return;
+    _notice = null;
     notifyListeners();
   }
 }

@@ -16,7 +16,7 @@ Home / Search / Library at the bottom plus a mini player.
 - [x] Premium confirmation, Google sign-in (read-only)
 - [x] Library (playlists, "Liked"), search, queue, keyboard shortcuts
 - [x] In-app updates (signed)
-- [ ] **Playback** via the official YouTube player (phase 2) – until then "preview without sound"
+- [x] **Playback** via the official YouTube player. Ad-free only when signed in to YouTube in the player (Windows: *Settings → Player*; Google blocks this on Android). On Android, sound only plays while Auralis is open.
 - [ ] Context menus, editing playlists, media keys
 
 ## Install

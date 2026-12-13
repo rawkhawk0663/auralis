@@ -77,7 +77,7 @@ class ProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.au;
-    final d = player.current?.duration;
+    final d = player.duration;
     final max = (d?.inSeconds ?? 0).toDouble();
     final pos = player.position.inSeconds.toDouble().clamp(0.0, max == 0 ? 0.0 : max);
     final style = TextStyle(color: c.muted, fontSize: 12, fontFeatures: const [FontFeature.tabularFigures()]);
