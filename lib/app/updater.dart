@@ -4,10 +4,12 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'error_log.dart';
 import 'l10n.dart';
 import 'update_signature.dart';
 import 'version.dart';
@@ -28,6 +30,15 @@ class UpdateInfo {
   final Uri? windowsZip;
   final Uri? windowsSig;
   final String notes;
+}
+
+/// Fehler beim Update mit einem Text, der für Menschen gedacht ist (nur
+/// eigene Texte; Fehlertexte von aussen werden nie angezeigt).
+class UpdateException implements Exception {
+  const UpdateException(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }
 
 /// Sucht nach neuen Versionen und installiert sie (unter Windows).
@@ -77,7 +88,7 @@ class Updater {
     var u = url;
     for (var hop = 0; hop < 6; hop++) {
       if (u.scheme != 'https' || !allowedHosts.contains(u.host)) {
-        throw HttpException(tr('Unerwartete Download-Adresse: ${u.host}', 'Unexpected download address: ${u.host}'));
+        throw UpdateException(tr('Unerwartete Download-Adresse: ${u.host}', 'Unexpected download address: ${u.host}'));
       }
       final req = await client.getUrl(u);
       req.followRedirects = false;
@@ -94,26 +105,26 @@ class Updater {
       }
       return res;
     }
-    throw HttpException(tr('Zu viele Weiterleitungen', 'Too many redirects'));
+    throw UpdateException(tr('Zu viele Weiterleitungen', 'Too many redirects'));
   }
 
   static Future<List<int>> _download(HttpClient client, Uri url, {int max = maxDownloadBytes, void Function(double)? onProgress}) async {
     final res = await _open(client, url);
     if (res.statusCode != 200) {
-      throw HttpException(tr('Download fehlgeschlagen (${res.statusCode})', 'Download failed (${res.statusCode})'));
+      throw UpdateException(tr('Download fehlgeschlagen (${res.statusCode})', 'Download failed (${res.statusCode})'));
     }
     final total = res.contentLength;
     final out = BytesBuilder(copy: false);
     // Kommt 30 Sekunden lang nichts mehr an, gilt der Download als hängend.
     await for (final chunk in res.timeout(
       const Duration(seconds: 30),
-      onTimeout: (sink) => sink.addError(HttpException(tr(
+      onTimeout: (sink) => sink.addError(UpdateException(tr(
         'Der Download hängt (keine Daten mehr von GitHub). Bitte später nochmals versuchen.',
         'The download stalled (no more data from GitHub). Please try again later.',
       ))),
     )) {
       out.add(chunk);
-      if (out.length > max) throw HttpException(tr('Download zu gross', 'Download too large'));
+      if (out.length > max) throw UpdateException(tr('Download zu gross', 'Download too large'));
       if (total > 0) onProgress?.call(out.length / total);
     }
     return out.takeBytes();
@@ -126,7 +137,7 @@ class Updater {
       final res = await _open(client, Uri.parse('https://api.github.com/repos/$repo/releases/latest'));
       if (res.statusCode == 404) return null;
       if (res.statusCode != 200) {
-        throw HttpException(tr('GitHub antwortet mit ${res.statusCode}', 'GitHub replies with ${res.statusCode}'));
+        throw UpdateException(tr('GitHub antwortet mit ${res.statusCode}', 'GitHub replies with ${res.statusCode}'));
       }
       final text = await res.transform(utf8.decoder).join();
       if (text.length > 2 * 1024 * 1024) throw const FormatException('Antwort zu gross');
@@ -161,6 +172,15 @@ class Updater {
 
   static bool isNewer(UpdateInfo u) => newerThan(u.tag, auralisVersion);
 
+  // Arbeit im Hintergrund (eigener Isolate). Bewusst eigene Funktionen: eine
+  // Closure direkt in [installWindows] würde dessen ganzen Zustand mitnehmen
+  // (z. B. [onProgress] mit Teilen der Oberfläche), und der lässt sich nicht
+  // an einen anderen Isolate schicken.
+  @visibleForTesting
+  static Future<void> extractInBackground(List<int> bytes, String outPath) =>
+      Isolate.run(() => extractZipSafely(bytes, outPath));
+  static Future<({bool ok, List<String> log})> _swapInBackground(String from, String to) => Isolate.run(() => swapFiles(from, to));
+
   /// Kann sich Auralis hier selbst ersetzen? (Windows, Schlüssel eingebaut, Ordner beschreibbar.)
   static Future<bool> canSelfInstall() async {
     if (!Platform.isWindows || updatePublicKey.isEmpty) return false;
@@ -180,10 +200,10 @@ class Updater {
   static Future<void> installWindows(UpdateInfo u, {void Function(double)? onProgress}) async {
     final zipUrl = u.windowsZip, sigUrl = u.windowsSig;
     if (zipUrl == null || sigUrl == null) {
-      throw FileSystemException(tr('In dieser Version fehlt die Windows-Datei oder ihre Unterschrift.', 'This version lacks the Windows file or its signature.'));
+      throw UpdateException(tr('In dieser Version fehlt die Windows-Datei oder ihre Unterschrift.', 'This version lacks the Windows file or its signature.'));
     }
     if (!isNewer(u)) {
-      throw FileSystemException(tr('Diese Version ist nicht neuer als die installierte.', 'This version is not newer than the installed one.'));
+      throw UpdateException(tr('Diese Version ist nicht neuer als die installierte.', 'This version is not newer than the installed one.'));
     }
     final work = Directory(p.join((await getTemporaryDirectory()).path, 'auralis-update-${u.number}'));
     if (await work.exists()) await work.delete(recursive: true);
@@ -201,7 +221,7 @@ class Updater {
 
     // Unterschrift prüfen, bevor irgendetwas ausgepackt wird.
     if (!await UpdateSignature.verify(tag: u.tag, fileBytes: zipBytes, signatureBase64: sig)) {
-      throw FileSystemException(
+      throw UpdateException(
         tr(
           'Die Unterschrift des Updates stimmt nicht. Es wurde nichts installiert.',
           'The update signature does not match. Nothing was installed.',
@@ -212,9 +232,14 @@ class Updater {
 
     final unpacked = Directory(p.join(work.path, 'neu'));
     final outPath = unpacked.path;
-    await Isolate.run(() => extractZipSafely(zipBytes, outPath));
+    try {
+      await extractInBackground(zipBytes, outPath);
+    } catch (e, st) {
+      ErrorLog.record(e, st, where: 'Update auspacken');
+      throw UpdateException(tr('Das Update-Paket ist beschädigt. Es wurde nichts installiert.', 'The update package is damaged. Nothing was installed.'));
+    }
     if (!await File(p.join(unpacked.path, 'Auralis.exe')).exists()) {
-      throw FileSystemException(tr('Das Update ist unvollständig (Auralis.exe fehlt).', 'The update is incomplete (Auralis.exe is missing).'));
+      throw UpdateException(tr('Das Update ist unvollständig (Auralis.exe fehlt).', 'The update is incomplete (Auralis.exe is missing).'));
     }
     onProgress?.call(0.95);
 
@@ -224,16 +249,17 @@ class Updater {
     Future<void> writeLog() => log.writeAsString('${lines.join('\r\n')}\r\n');
     await writeLog();
 
-    final swap = await Isolate.run(() => swapFiles(outPath, target));
+    final swap = await _swapInBackground(outPath, target);
     lines.addAll(swap.log);
     if (!swap.ok) {
+      ErrorLog.record(StateError(swap.log.join(' | ')), StackTrace.current, where: 'Update: Dateien ersetzen');
       try {
         await log.delete();
       } catch (_) {}
-      throw FileSystemException(
+      throw UpdateException(
         tr(
-          'Die neuen Dateien liessen sich nicht in den Auralis-Ordner legen. ${swap.log.last}',
-          'The new files could not be put into the Auralis folder. ${swap.log.last}',
+          'Die neuen Dateien liessen sich nicht in den Auralis-Ordner legen. Die bisherige Version bleibt.',
+          'The new files could not be put into the Auralis folder. The current version stays.',
         ),
       );
     }

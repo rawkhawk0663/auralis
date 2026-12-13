@@ -99,7 +99,11 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } catch (e, st) {
       ErrorLog.record(e, st, where: 'Update');
-      if (mounted) _snack(tr('Update fehlgeschlagen: $e', 'Update failed: $e'));
+      // Nur eigene, verständliche Texte zeigen; Details stehen im Fehlerprotokoll.
+      final why = e is UpdateException
+          ? e.message
+          : tr('Unerwarteter Fehler (Details im Fehlerprotokoll).', 'Unexpected error (details in the error log).');
+      if (mounted) _snack(tr('Update fehlgeschlagen: $why', 'Update failed: $why'));
     } finally {
       if (mounted) {
         setState(() {

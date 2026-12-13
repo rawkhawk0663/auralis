@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:convert';
 import 'dart:io';
 
@@ -70,6 +71,16 @@ void main() {
     test('„Zip Slip“ mit ../ wird abgelehnt', () {
       expect(() => Updater.extractZipSafely(zip({'../boese.exe': 'x'}), '${tmp.path}/out'), throwsA(isA<FileSystemException>()));
       expect(File('${tmp.path}/boese.exe').existsSync(), isFalse);
+    });
+    test('Auspacken im Hintergrund nimmt nichts vom Aufrufer mit', () async {
+      // Ein ReceivePort lässt sich nicht an einen anderen Isolate schicken –
+      // wie Teile der Oberfläche. Er liegt hier im Zustand des Aufrufers.
+      final notSendable = ReceivePort();
+      void onProgress(double _) => notSendable.sendPort;
+      await Updater.extractInBackground(zip({'Auralis.exe': 'x'}), '${tmp.path}/bg');
+      onProgress(1);
+      notSendable.close();
+      expect(File('${tmp.path}/bg/Auralis.exe').existsSync(), isTrue);
     });
     test('absolute Pfade und Laufwerke werden abgelehnt', () {
       expect(() => Updater.extractZipSafely(zip({'/etc/boese': 'x'}), '${tmp.path}/out'), throwsA(isA<FileSystemException>()));
