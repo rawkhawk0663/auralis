@@ -1,4 +1,6 @@
+import 'package:auralis/core/playback/media_controls.dart';
 import 'package:auralis/core/playback/player_protocol.dart';
+import 'package:flutter/services.dart';
 import 'package:auralis/core/player.dart';
 import 'package:auralis/core/youtube/youtube_api.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,6 +160,55 @@ void main() {
       sent.clear();
       p.handle(const PlayerReady());
       expect(sent.last, 'auralis.load("ccccccccccc",42.0)');
+    });
+  });
+
+  group('Windows-Mediensteuerung', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('auralis/media');
+    late List<MethodCall> calls;
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (c) async {
+        calls.add(c);
+        return true;
+      });
+    });
+    tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    test('meldet Titel und Zustand nur bei Änderungen', () async {
+      final p = PlayerController();
+      final m = MediaControls(p)..start();
+      p.playList(_tracks, 0);
+      p.handle(const PlayerTime(Duration(seconds: 1), Duration(seconds: 100)));
+      p.handle(const PlayerTime(Duration(seconds: 2), Duration(seconds: 100)));
+      await Future<void>.delayed(Duration.zero);
+      final updates = calls.where((c) => c.method == 'update').toList();
+      expect(updates, hasLength(1), reason: 'Fortschritt allein schickt nichts');
+      expect(updates.single.arguments, containsPair('title', 'Nachtzug'));
+      expect(updates.single.arguments, containsPair('playing', true));
+      p.togglePlay();
+      await Future<void>.delayed(Duration.zero);
+      expect(calls.last.arguments, containsPair('playing', false));
+      m.dispose();
+    });
+
+    test('Tasten steuern den Player; Unbekanntes wird ignoriert', () {
+      final p = PlayerController()..playList(_tracks, 0);
+      final m = MediaControls(p);
+      m.handleButton('pause');
+      expect(p.playing, isFalse);
+      m.handleButton('pause');
+      expect(p.playing, isFalse, reason: 'Pause schaltet nicht um');
+      m.handleButton('play');
+      expect(p.playing, isTrue);
+      m.handleButton('next');
+      expect(p.current!.id, 'bbbbbbbbbbb');
+      m.handleButton('previous');
+      expect(p.current!.id, 'aaaaaaaaaaa');
+      m.handleButton('rm -rf');
+      m.handleButton(42);
+      expect(p.current!.id, 'aaaaaaaaaaa');
     });
   });
 }

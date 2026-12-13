@@ -64,7 +64,8 @@ class WindowsPlayerSurface extends PlayerSurface {
       // Eigener Speicherort für das Player-Fenster (Cookies der YouTube-Anmeldung).
       await ww.WebviewController.initializeEnvironment(
         userDataPath: p.join(support.path, 'player-webview'),
-        additionalArguments: '--autoplay-policy=no-user-gesture-required',
+        // Medientasten steuert Auralis selbst (MediaControls), nicht das Player-Fenster.
+        additionalArguments: '--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling',
       );
       // Die Seite wird bei jedem Start neu geschrieben (kein veralteter Stand).
       final dir = Directory(p.join(support.path, 'player'));

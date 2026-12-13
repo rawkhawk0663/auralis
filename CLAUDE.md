@@ -6,7 +6,8 @@ programmiert nicht selbst: Änderungen in einfacher Sprache erklären, ohne Fach
 
 Phasen: **1** Grundgerüst, Sicherheit, Anmeldung, Bibliothek, Suche (fertig) ·
 **2** Wiedergabe über den offiziellen YouTube-Player (fertig) · **3** Kontextmenüs (fertig: `widgets/action_menu.dart`, `features/library/item_actions.dart`),
-Medientasten, Playlists bearbeiten.
+Medientasten (fertig: `core/playback/media_controls.dart` ↔ `windows/runner/media_controls.cpp`,
+Kanal `auralis/media`), Playlists bearbeiten.
 
 ## Grundsätze (nie brechen)
 - **Sicherheit zuerst** (Wunsch des Besitzers: „MUSS sicher gegen Hacker sein“).

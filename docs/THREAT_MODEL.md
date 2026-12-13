@@ -62,6 +62,7 @@ Der Ton kommt vom offiziellen YouTube-Player in einem eingebetteten Browser-Fens
 | Umleitung auf fremde Seiten | Als Hauptseite nur `https://app.auralis.auralis/` (eigene Seite). Andere YouTube-Adressen gehen in den Browser, alles andere wird blockiert. Keine Popups, keine Berechtigungen (Kamera, Mikrofon, Ort). |
 | Fremde Skripte in der Seite | Inhaltsrichtlinie (CSP): Skripte und Rahmen nur von `www.youtube.com`/`s.ytimg.com`, keine Formulare, kein `base`. |
 | YouTube-Anmeldung im Player (freiwillig) | Eigener Speicherort für das Player-Fenster (`player-webview`), getrennt von allem anderen. Während der Anmeldung sind nur Google-/YouTube-Adressen erlaubt. „Im Player abmelden“ löscht die Cookies. |
+| Medientasten / Windows-Mediensteuerung | Kanal `auralis/media`: von Windows kommen nur fünf feste Tasten-Namen, alles andere wird ignoriert. An Windows gehen nur Titel, Interpret (gekürzt, ohne Steuerzeichen) und Ein/Aus-Werte, **keine Bild-Adressen** (Windows würde sie ohne Pinning selbst laden). Das Player-Fenster reagiert nicht selbst auf Medientasten (`HardwareMediaKeyHandling` aus). |
 | Regeln von YouTube | Absender (`Referer`) mit App-Kennung, Player immer sichtbar und mindestens 200 × 200 Punkte. |
 
 ### Updates (`lib/app/updater.dart`, `lib/app/update_signature.dart`)

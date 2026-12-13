@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'core/auth/google_auth.dart';
 import 'core/device_settings.dart';
 import 'core/music_source.dart';
 import 'core/net/secure_http.dart';
+import 'core/playback/media_controls.dart';
 import 'core/player.dart';
 import 'core/premium.dart';
 import 'core/security/secret_store.dart';
@@ -56,6 +58,8 @@ Future<void> main() async {
     player: PlayerController(volume: settings.volume),
     demo: demoMode,
   );
+  // Medientasten und Windows-Mediensteuerung.
+  if (Platform.isWindows) MediaControls(services.player).start();
   runApp(AuralisApp(services: services));
 }
 

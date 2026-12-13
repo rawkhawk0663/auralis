@@ -18,7 +18,8 @@ window Home / Search / Library at the bottom plus a mini player.
 - [x] In-app updates (signed)
 - [x] **Playback** via the official YouTube player. Ad-free only when signed in to YouTube in the player (*Settings → Player*).
 - [x] **Context menus** (right-click, long-press or "…"): play next, add to queue, open in YouTube Music, copy link
-- [ ] Media keys, editing playlists
+- [x] **Media keys** and Windows media controls (song shown next to the volume overlay)
+- [ ] Editing playlists, liking songs
 
 ## Install
 
