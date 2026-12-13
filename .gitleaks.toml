@@ -1,0 +1,8 @@
+# Gitleaks: Standardregeln, aber die Tests enthalten absichtlich kurze
+# Schein-Schlüssel (z. B. "ya29.x"), um die Schwärzung zu prüfen.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Schein-Schlüssel in Tests"
+paths = ['''^test/''']

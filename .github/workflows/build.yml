@@ -1,0 +1,247 @@
+# Baut Auralis bei jeder Änderung auf "main" und stellt die fertigen Dateien
+# unter "Releases" bereit. Sicherheit:
+# - Rechte standardmässig nur "lesen"; schreiben nur, wo nötig.
+# - Fremde Bausteine (Actions) sind auf einen festen Stand gepinnt.
+# - Geheimnisse gehen nur über Umgebungsvariablen in die Befehle.
+# - Das Windows-Update wird mit Ed25519 unterschrieben; die App prüft das.
+# - Zu jeder Datei gibt es einen Herkunftsnachweis (Attestation) und SHA-256.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+  # Vorderer Teil der Versionsnummer. Die letzte Zahl ist die laufende Nummer
+  # des Builds (zählt immer weiter, darauf verlässt sich die Update-Suche).
+  VERSION_PREFIX: "0.1"
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Prüfen & Testen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
+  draft:
+    name: Entwurf anlegen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Release-Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ env.VERSION_PREFIX }}.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" --draft \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Auralis $TAG" \
+            --notes "Wird gebaut …"
+
+  windows:
+    name: Windows-Build
+    needs: [draft]
+    if: ${{ !cancelled() && needs.draft.result != 'failure' }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+      AURALIS_UPDATE_PUBKEY: ${{ vars.AURALIS_UPDATE_PUBKEY }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Versionsnummer
+        shell: bash
+        run: |
+          echo "BUILD_NAME=$VERSION_PREFIX.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION_PREFIX.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - run: flutter pub get --enforce-lockfile
+      # --obfuscate: Namen im Programm verschleiern (erschwert Auseinandernehmen).
+      - name: Windows-App bauen
+        shell: pwsh
+        run: |
+          if (-not $env:GOOGLE_DESKTOP_CLIENT_ID) { Write-Output "::warning::GOOGLE_DESKTOP_CLIENT_ID fehlt – Anmeldung in dieser Version ausgegraut." }
+          if (-not $env:AURALIS_UPDATE_PUBKEY) { Write-Output "::warning::AURALIS_UPDATE_PUBKEY fehlt – Updates in der App nur über die Webseite." }
+          flutter build windows --release --obfuscate --split-debug-info=build/symbols `
+            "--build-name=$env:BUILD_NAME" "--build-number=$env:GITHUB_RUN_NUMBER" `
+            "--dart-define=AURALIS_VERSION=$env:TAG" `
+            "--dart-define=GOOGLE_DESKTOP_CLIENT_ID=$env:GOOGLE_DESKTOP_CLIENT_ID" `
+            "--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET=$env:GOOGLE_DESKTOP_CLIENT_SECRET" `
+            "--dart-define=AURALIS_UPDATE_PUBKEY=$env:AURALIS_UPDATE_PUBKEY"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: ZIP erstellen
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Auralis-Windows.zip
+      # Unterschrift für das Update in der App (Geheimnis AURALIS_UPDATE_KEY).
+      - name: Update unterschreiben
+        shell: pwsh
+        env:
+          AURALIS_UPDATE_KEY: ${{ secrets.AURALIS_UPDATE_KEY }}
+        run: |
+          if (-not $env:AURALIS_UPDATE_KEY) { Write-Output "::warning::AURALIS_UPDATE_KEY fehlt – Update wird nicht unterschrieben."; exit 0 }
+          dart run tool/sign_update.dart "$env:TAG" Auralis-Windows.zip
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Installationsprogramm erstellen
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          # Deutsche Texte in Schweizer Schreibweise (ss statt ß).
+          $isl = "${env:ProgramFiles(x86)}\Inno Setup 6\Languages\German.isl"
+          $bytes = [IO.File]::ReadAllBytes($isl)
+          $out = "windows\installer\German-CH.isl"
+          if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            $text = [IO.File]::ReadAllText($isl, [Text.UTF8Encoding]::new($true))
+            [IO.File]::WriteAllText($out, $text.Replace([string][char]0xDF, 'ss'), [Text.UTF8Encoding]::new($true))
+          } else {
+            Copy-Item $isl $out
+          }
+          & $iscc "/DAppVersion=$env:BUILD_NAME" windows\installer\auralis.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item build\installer\Auralis-Setup.exe Auralis-Setup.exe
+      - name: Herkunftsnachweis
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: |
+            Auralis-Windows.zip
+            Auralis-Setup.exe
+      - name: In den Entwurf hochladen
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @('Auralis-Windows.zip', 'Auralis-Setup.exe')
+          if (Test-Path Auralis-Windows.zip.sig) { $files += 'Auralis-Windows.zip.sig' }
+          gh release upload "$env:TAG" @files --repo "$env:GITHUB_REPOSITORY" --clobber
+
+  android:
+    name: Android-Build
+    needs: [draft]
+    if: ${{ !cancelled() && needs.draft.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Versionsnummer
+        shell: bash
+        run: |
+          echo "BUILD_NAME=$VERSION_PREFIX.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION_PREFIX.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - run: flutter pub get --enforce-lockfile
+      # Fester Signier-Schlüssel (AURALIS_KEYSTORE, AURALIS_KEYSTORE_PASSWORD),
+      # damit Updates über die installierte App gehen.
+      - name: Android-App bauen
+        env:
+          AURALIS_KEYSTORE: ${{ secrets.AURALIS_KEYSTORE }}
+          AURALIS_KEYSTORE_PASSWORD: ${{ secrets.AURALIS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$AURALIS_KEYSTORE" ]; then echo "::warning::Kein Signier-Schlüssel hinterlegt – Test-Schlüssel wird verwendet."; fi
+          ARGS=(--release --obfuscate --split-debug-info=build/symbols "--build-name=$BUILD_NAME" "--build-number=$GITHUB_RUN_NUMBER" "--dart-define=AURALIS_VERSION=$TAG")
+          flutter build apk "${ARGS[@]}" || (echo "Zweiter Versuch …" && sleep 30 && flutter build apk "${ARGS[@]}")
+          rm -f build/app/auralis-release.jks
+      - run: cp build/app/outputs/flutter-apk/app-release.apk Auralis-Android.apk
+      - name: Herkunftsnachweis
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: Auralis-Android.apk
+      - name: In den Entwurf hochladen
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" Auralis-Android.apk --repo "$GITHUB_REPOSITORY" --clobber
+
+  release:
+    name: Zum Download bereitstellen
+    # Android ist optional – ein Android-Fehler blockiert den Windows-Download
+    # nicht. Ohne Prüfung/Windows wird der Entwurf weggeräumt.
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
+    needs: [draft, test, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ env.VERSION_PREFIX }}.${{ github.run_number }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          OK: ${{ needs.test.result == 'success' && needs.windows.result == 'success' }}
+        run: |
+          if [ "$OK" != "true" ]; then
+            echo "Prüfen oder Windows-Build fehlgeschlagen – Entwurf wird gelöscht."
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes || true
+            exit 1
+          fi
+          # Prüfsummen aller Dateien (zum Nachprüfen von Hand).
+          mkdir dl && gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl
+          (cd dl && sha256sum * > ../SHA256SUMS.txt)
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          MSG=$(printf '%s' "$COMMIT_MSG" | head -1)
+          cat > notes.md <<EOT
+          **Neu / New:** ${MSG:-Verbesserungen}
+
+          ### Installieren
+          **Windows 10/11:** \`Auralis-Setup.exe\` herunterladen und starten. Meldet Windows „Der Computer wurde durch Windows geschützt“: *Weitere Informationen → Trotzdem ausführen*.
+          **Android:** \`Auralis-Android.apk\` auf dem Handy herunterladen und öffnen (Installation aus dieser Quelle erlauben).
+          Echtheit prüfen: \`gh attestation verify <datei> --repo $GITHUB_REPOSITORY\` oder SHA-256 mit \`SHA256SUMS.txt\` vergleichen.
+
+          ### Install
+          **Windows 10/11:** download and run \`Auralis-Setup.exe\`. If Windows says "Windows protected your PC": *More info → Run anyway*.
+          **Android:** download \`Auralis-Android.apk\` on your phone and open it (allow installing from this source).
+          Verify: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\` or compare SHA-256 with \`SHA256SUMS.txt\`.
+          EOT
+          sed -i 's/^          //' notes.md
+          gh release edit "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file notes.md \
+            --draft=false --prerelease=false --latest

@@ -1,0 +1,210 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+import '../../app/error_log.dart';
+import '../../app/l10n.dart';
+import '../../app/theme.dart';
+import '../../app/update_signature.dart';
+import '../../app/updater.dart';
+import '../../app/version.dart';
+import '../../core/app_scope.dart';
+import '../../widgets/au_icons.dart';
+import '../../widgets/visuals.dart';
+
+/// Einstellungen. [onThemeChanged] / [onLanguageChanged] bauen die App neu auf.
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key, required this.onThemeChanged, this.onBack});
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final VoidCallback? onBack;
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _checking = false;
+  double? _progress;
+
+  void _snack(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _checkUpdates() async {
+    setState(() => _checking = true);
+    try {
+      final u = await Updater.latest();
+      if (!mounted) return;
+      if (u == null || !Updater.isNewer(u)) {
+        _snack(tr('Auralis ist auf dem neuesten Stand.', 'Auralis is up to date.'));
+        return;
+      }
+      if (await Updater.canSelfInstall()) {
+        setState(() => _progress = 0);
+        await Updater.installWindows(u, onProgress: (x) => mounted ? setState(() => _progress = x) : null);
+      } else {
+        await Updater.openPage(u);
+      }
+    } catch (e, st) {
+      ErrorLog.record(e, st, where: 'Update');
+      if (mounted) _snack(tr('Update fehlgeschlagen: $e', 'Update failed: $e'));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _checking = false;
+          _progress = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _showLog() async {
+    final log = await ErrorLog.read();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('Fehlerprotokoll', 'Error log')),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(child: SelectableText(log.isEmpty ? tr('Keine Fehler aufgezeichnet.', 'No errors recorded.') : log, style: const TextStyle(fontSize: 12, fontFamily: 'monospace'))),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ErrorLog.clear();
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: Text(tr('Leeren', 'Clear')),
+          ),
+          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: log)), child: Text(tr('Kopieren', 'Copy'))),
+          FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Schliessen', 'Close'))),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final c = context.au;
+    final text = Theme.of(context).textTheme;
+    final confirmed = s.premium.confirmedAt;
+    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 28, 4, 8), child: Text(t.toUpperCase(), style: text.labelSmall?.copyWith(color: c.muted)));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: [
+        Row(
+          children: [
+            if (widget.onBack != null) AuIconButton(AuIcon.chevronLeft, label: tr('Zurück', 'Back'), onPressed: widget.onBack, color: Theme.of(context).colorScheme.onSurface),
+            Text(tr('Einstellungen', 'Settings'), style: text.headlineMedium),
+          ],
+        ),
+        head(tr('Konto', 'Account')),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const AuIconView(AuIcon.user),
+                title: Text(s.demo ? tr('Beispieldaten (ohne Google)', 'Sample data (no Google)') : tr('Mit Google angemeldet', 'Signed in with Google')),
+                subtitle: Text(tr('Nur Leserechte für deine YouTube-Bibliothek', 'Read-only access to your YouTube library')),
+              ),
+              if (!s.demo)
+                ListTile(
+                  leading: const AuIconView(AuIcon.logout),
+                  title: Text(tr('Abmelden', 'Sign out')),
+                  subtitle: Text(tr('Löscht den Zugang auf diesem Gerät und widerruft ihn bei Google.', 'Deletes access on this device and revokes it at Google.')),
+                  onTap: () async {
+                    await s.settings.setWasSignedIn(false);
+                    await s.auth.signOut();
+                  },
+                ),
+            ],
+          ),
+        ),
+        head('YouTube Premium'),
+        Card(
+          child: ListTile(
+            leading: AuIconView(AuIcon.shield, color: Theme.of(context).colorScheme.tertiary),
+            title: Text(confirmed == null ? tr('Nicht bestätigt', 'Not confirmed') : tr('Bestätigt am ${_date(confirmed)}', 'Confirmed on ${_date(confirmed)}')),
+            subtitle: Text(tr('Wird einmal im Jahr erneut abgefragt.', 'Asked again once a year.')),
+            trailing: TextButton(onPressed: s.premium.revoke, child: Text(tr('Zurücksetzen', 'Reset'))),
+          ),
+        ),
+        head(tr('Darstellung', 'Appearance')),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<ThemeMode>(
+                  segments: [
+                    ButtonSegment(value: ThemeMode.dark, label: Text(tr('Dunkel', 'Dark'))),
+                    ButtonSegment(value: ThemeMode.light, label: Text(tr('Hell', 'Light'))),
+                    ButtonSegment(value: ThemeMode.system, label: Text(tr('Wie System', 'System'))),
+                  ],
+                  selected: {s.settings.themeMode},
+                  onSelectionChanged: (v) async {
+                    await s.settings.setThemeMode(v.first);
+                    widget.onThemeChanged(v.first);
+                  },
+                ),
+                SegmentedButton<AppLanguage>(
+                  segments: [for (final l in AppLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
+                  selected: {L10n.language.value},
+                  onSelectionChanged: (v) async {
+                    await s.settings.setLanguage(v.first);
+                    L10n.set(v.first);
+                    setState(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        head(tr('Über Auralis', 'About Auralis')),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const AuralisMark(size: 26),
+                title: Text('Auralis $auralisVersion'),
+                subtitle: Text(tr('YouTube-Music-Client für Windows und Android', 'YouTube Music client for Windows and Android')),
+              ),
+              ListTile(
+                leading: const AuIconView(AuIcon.update),
+                title: Text(tr('Nach Updates suchen', 'Check for updates')),
+                subtitle: _progress != null
+                    ? LinearProgressIndicator(value: _progress)
+                    : Text(updatePublicKey.isEmpty
+                        ? tr('Diese Ausgabe öffnet für Updates die Download-Seite.', 'This build opens the download page for updates.')
+                        : tr('Updates werden nur mit gültiger Unterschrift installiert.', 'Updates are only installed with a valid signature.')),
+                trailing: _checking ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+                onTap: _checking ? null : _checkUpdates,
+              ),
+              ListTile(leading: const AuIconView(AuIcon.note), title: Text(tr('Fehlerprotokoll', 'Error log')), subtitle: Text(tr('Ohne Zugangsschlüssel, kann gefahrlos geteilt werden.', 'Without access keys, safe to share.')), onTap: _showLog),
+              ListTile(
+                leading: const AuIconView(AuIcon.shield),
+                title: Text(tr('Sicherheit', 'Security')),
+                subtitle: Text(tr(
+                  'Anmeldung im Browser (PKCE), Zugang verschlüsselt gespeichert, Verbindungen nur zu Google mit geprüften Zertifikaten, kein eigener Server.',
+                  'Browser sign-in (PKCE), access stored encrypted, connections only to Google with pinned certificates, no own server.',
+                )),
+              ),
+              ListTile(
+                leading: const AuIconView(AuIcon.external),
+                title: Text(tr('Lizenzen', 'Licences')),
+                onTap: () => showLicensePage(context: context, applicationName: 'Auralis', applicationVersion: auralisVersion),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _date(DateTime d) {
+    final l = d.toLocal();
+    return '${l.day.toString().padLeft(2, '0')}.${l.month.toString().padLeft(2, '0')}.${l.year}';
+  }
+}
