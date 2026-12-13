@@ -106,7 +106,14 @@ class Updater {
     }
     final total = res.contentLength;
     final out = BytesBuilder(copy: false);
-    await for (final chunk in res) {
+    // Kommt 30 Sekunden lang nichts mehr an, gilt der Download als hängend.
+    await for (final chunk in res.timeout(
+      const Duration(seconds: 30),
+      onTimeout: (sink) => sink.addError(HttpException(tr(
+        'Der Download hängt (keine Daten mehr von GitHub). Bitte später nochmals versuchen.',
+        'The download stalled (no more data from GitHub). Please try again later.',
+      ))),
+    )) {
       out.add(chunk);
       if (out.length > max) throw HttpException(tr('Download zu gross', 'Download too large'));
       if (total > 0) onProgress?.call(out.length / total);
