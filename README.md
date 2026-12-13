@@ -39,3 +39,7 @@ Siehe [SECURITY.md](SECURITY.md) und das [Bedrohungsmodell](docs/THREAT_MODEL.md
 | Strg + K | Suche |
 | Strg + ← / → | Vorheriger / nächster Titel |
 | Escape | Seite schliessen |
+
+## Lizenz
+
+GPL-3.0, siehe [LICENSE](LICENSE).

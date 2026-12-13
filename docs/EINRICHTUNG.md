@@ -19,16 +19,9 @@ Sie gehören **nie** in den Code, sondern als Geheimnis ins GitHub-Projekt:
 
 ## 2. Update-Unterschrift (Windows)
 
-Einmal ausführen (Claude kann das übernehmen):
-
-```bash
-dart run tool/update_key.dart
-```
-
-- `AURALIS_UPDATE_KEY` → als **Secret** (geheim, zusätzlich im Passwort-Manager aufbewahren).
-- `AURALIS_UPDATE_PUBKEY` → als **Variable** (öffentlich, wird in die App eingebaut).
-
-Geht der private Schlüssel verloren, braucht es einen neuen und eine Neuinstallation.
+Der öffentliche Teil steckt schon in der App. Den geheimen Teil als **Secret**
+`AURALIS_UPDATE_KEY` hinterlegen (und zusätzlich im Passwort-Manager aufbewahren).
+Ohne ihn sucht die App zwar Updates, öffnet für die Installation aber nur die Download-Seite.
 
 ## 3. Android-Signier-Schlüssel
 

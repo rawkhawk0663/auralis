@@ -32,8 +32,8 @@ Future<void> main(List<String> args) async {
     stderr.writeln('Gegenprobe fehlgeschlagen.');
     exit(1);
   }
-  final expected = Platform.environment['AURALIS_UPDATE_PUBKEY'] ?? '';
-  if (expected.isNotEmpty && expected.trim() != pub) {
+  // Muss zum Schlüssel passen, der in die App eingebaut ist.
+  if (updatePublicKey.trim() != pub) {
     stderr.writeln('Privater und öffentlicher Schlüssel passen nicht zusammen.');
     exit(1);
   }

@@ -1,4 +1,6 @@
 # Meldet veraltete Bausteine (mit Sicherheitslücken zuerst) als Pull Request.
+# Android-Gradle-Teile (AGP, Kotlin, Gradle) gibt Flutter vor: die werden mit
+# einer neuen Flutter-Version zusammen angehoben, nicht einzeln.
 version: 2
 updates:
   - package-ecosystem: pub
@@ -6,11 +8,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # 0.6+ braucht beim Testen GTK-Entwicklungsdateien.
+      - dependency-name: window_manager
+        versions: [">=0.6.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: gradle
-    directory: /android
-    schedule:
-      interval: monthly

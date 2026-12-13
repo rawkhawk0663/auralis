@@ -39,3 +39,7 @@ See [SECURITY.md](SECURITY.md) and the [threat model](docs/THREAT_MODEL.md).
 | Ctrl + K | Search |
 | Ctrl + ← / → | Previous / next track |
 | Escape | Close page |
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE).

@@ -5,8 +5,7 @@
 // - Den PRIVATEN Schlüssel als Geheimnis AURALIS_UPDATE_KEY im GitHub-Projekt
 //   hinterlegen (Settings → Secrets and variables → Actions → Secrets).
 //   Danach nirgends sonst aufbewahren als in einem Passwort-Manager.
-// - Den ÖFFENTLICHEN Schlüssel als Variable AURALIS_UPDATE_PUBKEY hinterlegen
-//   (… → Variables). Er wird in die App eingebaut.
+// - Den ÖFFENTLICHEN Schlüssel in lib/app/update_signature.dart eintragen.
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
