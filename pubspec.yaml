@@ -20,7 +20,7 @@ dependencies:
   archive: ^4.7.1
   url_launcher: ^6.3.3
   # Bleibt auf 0.5.x: 0.6+ braucht beim Testen GTK-Entwicklungsdateien.
-  window_manager: ^0.5.1
+  window_manager: ^0.7.2
   flutter_svg: ^2.6.0
   crypto: ^3.0.8
   # Prüft die Unterschrift (Ed25519) von Updates.
