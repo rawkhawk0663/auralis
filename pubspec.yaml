@@ -13,7 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   # Material-Bausteine (seit Flutter 3.47 ein eigenes Paket).
-  material_ui: ^1.13.0
+  material_ui: ^1.14.0
 
   path: ^1.9.1
   path_provider: ^2.1.6
