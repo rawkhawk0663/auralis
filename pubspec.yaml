@@ -27,7 +27,7 @@ dependencies:
   cryptography: ^2.9.0
   # Zugangsschlüssel verschlüsselt ablegen (Windows: DPAPI).
   flutter_secure_storage: ^11.2.0
-  webview_flutter_windows: 1.3.2
+  webview_flutter_windows: 1.4.0
 
 dev_dependencies:
   flutter_test:
