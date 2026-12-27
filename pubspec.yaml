@@ -16,7 +16,7 @@ dependencies:
   material_ui: ^1.13.0
 
   path: ^1.9.1
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   archive: ^4.7.1
   url_launcher: ^6.3.3
   # Bleibt auf 0.5.x: 0.6+ braucht beim Testen GTK-Entwicklungsdateien.
